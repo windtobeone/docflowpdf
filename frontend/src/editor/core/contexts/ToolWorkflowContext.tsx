@@ -116,11 +116,15 @@ interface ToolWorkflowContextValue extends ToolWorkflowState {
 
   // Tool History & Custom Ordering
   recentTools: ToolId[];
+  recentExpanded: boolean;
+  showRecentTools: boolean;
   favoriteTools: ToolId[];
   subcategoryOrder: SubcategoryId[];
   toolOrderBySubcategory: ToolOrderBySubcategory;
   hasCustomOrdering: boolean;
   recordRecentTool: (toolId: ToolId) => void;
+  toggleRecentExpanded: () => void;
+  setShowRecentTools: (show: boolean) => void;
   toggleFavorite: (toolId: ToolId) => void;
   reorderFavoriteTools: (fromIndex: number, toIndex: number) => void;
   reorderSubcategory: (
@@ -172,6 +176,8 @@ export interface ToolWorkflowActionsValue {
   selectTool: (toolId: ToolId | null) => void;
   clearToolSelection: () => void;
   recordRecentTool: (toolId: ToolId) => void;
+  toggleRecentExpanded: () => void;
+  setShowRecentTools: (show: boolean) => void;
   toggleFavorite: (toolId: ToolId) => void;
   reorderFavoriteTools: (fromIndex: number, toIndex: number) => void;
   reorderSubcategory: (
@@ -206,6 +212,8 @@ export interface ToolWorkflowDataValue {
   toolAvailability: ToolAvailabilityMap;
   toolRegistry: Partial<ToolRegistry>;
   recentTools: ToolId[];
+  recentExpanded: boolean;
+  showRecentTools: boolean;
   favoriteTools: ToolId[];
   subcategoryOrder: SubcategoryId[];
   toolOrderBySubcategory: ToolOrderBySubcategory;
@@ -282,11 +290,15 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
   // Tool history & custom ordering hook
   const {
     recentTools,
+    recentExpanded,
+    showRecentTools,
     favoriteTools,
     subcategoryOrder,
     toolOrderBySubcategory,
     hasCustomOrdering,
     recordRecentTool,
+    toggleRecentExpanded,
+    setShowRecentTools,
     toggleFavorite,
     reorderFavoriteTools,
     reorderSubcategory,
@@ -775,6 +787,8 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
       selectTool: stableSelectTool,
       clearToolSelection: stableClearToolSelection,
       recordRecentTool,
+      toggleRecentExpanded,
+      setShowRecentTools,
       toggleFavorite,
       reorderFavoriteTools,
       reorderSubcategory,
@@ -797,6 +811,8 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
       stableSelectTool,
       stableClearToolSelection,
       recordRecentTool,
+      toggleRecentExpanded,
+      setShowRecentTools,
       toggleFavorite,
       reorderFavoriteTools,
       reorderSubcategory,
@@ -821,6 +837,8 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
       toolAvailability,
       toolRegistry,
       recentTools,
+      recentExpanded,
+      showRecentTools,
       favoriteTools,
       subcategoryOrder,
       toolOrderBySubcategory,
@@ -832,6 +850,8 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
       toolAvailability,
       toolRegistry,
       recentTools,
+      recentExpanded,
+      showRecentTools,
       favoriteTools,
       subcategoryOrder,
       toolOrderBySubcategory,
@@ -878,11 +898,15 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
 
       // Tool History & Custom Ordering
       recentTools,
+      recentExpanded,
+      showRecentTools,
       favoriteTools,
       subcategoryOrder,
       toolOrderBySubcategory,
       hasCustomOrdering,
       recordRecentTool,
+      toggleRecentExpanded,
+      setShowRecentTools,
       toggleFavorite,
       reorderFavoriteTools,
       reorderSubcategory,
@@ -918,11 +942,15 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
       handleReaderToggle,
       filteredTools,
       recentTools,
+      recentExpanded,
+      showRecentTools,
       favoriteTools,
       subcategoryOrder,
       toolOrderBySubcategory,
       hasCustomOrdering,
       recordRecentTool,
+      toggleRecentExpanded,
+      setShowRecentTools,
       toggleFavorite,
       reorderFavoriteTools,
       reorderSubcategory,

@@ -118,9 +118,17 @@ const ToolPicker = ({
   );
 
   const { sections: visibleSections } = useToolSections(filteredTools);
-  const { recentTools, favoriteTools, toolRegistry, hasCustomOrdering } =
-    useToolWorkflowData();
   const {
+    recentTools,
+    recentExpanded,
+    showRecentTools,
+    favoriteTools,
+    toolRegistry,
+    hasCustomOrdering,
+  } = useToolWorkflowData();
+  const {
+    toggleRecentExpanded,
+    setShowRecentTools,
     reorderFavoriteTools,
     reorderSubcategory,
     reorderToolInSubcategory,
@@ -133,23 +141,17 @@ const ToolPicker = ({
     [recentTools, toolRegistry, favoriteTools],
   );
 
-  const quickSection = useMemo(
-    () => visibleSections.find((s) => s.key === "quick"),
-    [visibleSections],
-  );
-
-  const recommendedItems = useMemo(() => {
-    const items: Array<{ id: string; tool: ToolRegistryEntry }> = [];
-    quickSection?.subcategories.forEach((sc: SubcategoryGroup) =>
-      sc.tools.forEach((toolEntry) => items.push(toolEntry)),
-    );
-    return items;
-  }, [quickSection]);
-
   const allSection = useMemo(
     () => visibleSections.find((s) => s.key === "all"),
     [visibleSections],
   );
+  const compactItems = useMemo(() => {
+    const items: Array<{ id: ToolId; tool: ToolRegistryEntry }> = [];
+    allSection?.subcategories.forEach((sc: SubcategoryGroup) =>
+      sc.tools.forEach((toolEntry) => items.push(toolEntry)),
+    );
+    return items;
+  }, [allSection]);
   const orderedSubcategoryIds = useMemo(
     () => allSection?.subcategories.map((sc) => sc.subcategoryId) ?? [],
     [allSection],
@@ -162,6 +164,8 @@ const ToolPicker = ({
     "toolPanel.reorderCollapseGroup",
     "Collapse group",
   );
+  const showRecentLabel = t("toolPanel.showRecentTools", "Show Recent");
+  const hideRecentLabel = t("toolPanel.hideRecentTools", "Hide Recent");
 
   // Build flat list by subcategory for search mode
   const effectiveFilteredForSearch: ToolPickerProps["filteredTools"] =
@@ -184,6 +188,21 @@ const ToolPicker = ({
             {t("toolPanel.reorderHint", "Drag or use arrows to reorder")}
           </span>
           <div className="tool-reorder-banner__actions">
+            <Button
+              variant="tertiary"
+              accent="neutral"
+              size="sm"
+              onClick={() => setShowRecentTools(!showRecentTools)}
+              leftSection={
+                <Icon
+                  name={showRecentTools ? "eye-off" : "clock"}
+                  size="0.75rem"
+                />
+              }
+              data-testid="tool-reorder-toggle-recent"
+            >
+              {showRecentTools ? hideRecentLabel : showRecentLabel}
+            </Button>
             {hasCustomOrdering && (
               <Button
                 variant="tertiary"
@@ -242,14 +261,14 @@ const ToolPicker = ({
             )}
           </Stack>
         ) : compact && !reorderMode ? (
-          /* Resting state: flat list of pinned + recent + recommended only. */
+          /* Resting state: flat list of pinned + optional recent + top tools. */
           <Box className="tool-picker__compact">
             <SubcategoryHeader
               label={t("toolPanel.toolsHeader", "PDF Tools")}
             />
             {favoriteToolItems.length === 0 &&
-            recentToolItems.length === 0 &&
-            recommendedItems.length === 0 ? (
+            (!showRecentTools || recentToolItems.length === 0) &&
+            compactItems.length === 0 ? (
               <NoToolsFound />
             ) : (
               <div className="tool-picker__compact-list">
@@ -264,27 +283,34 @@ const ToolPicker = ({
                     showDescription
                   />
                 ))}
-                {recentToolItems.map(({ id, tool }) => (
-                  <ToolButton
-                    key={`recent-${id}`}
-                    id={id}
-                    tool={tool}
-                    isSelected={selectedToolKey === id}
-                    onSelect={onSelect}
-                    hasStars
-                    showDescription
-                  />
-                ))}
-                {recommendedItems
+                {showRecentTools &&
+                  recentExpanded &&
+                  recentToolItems.map(({ id, tool }) => (
+                    <ToolButton
+                      key={`recent-${id}`}
+                      id={id}
+                      tool={tool}
+                      isSelected={selectedToolKey === id}
+                      onSelect={onSelect}
+                      hasStars
+                      showDescription
+                    />
+                  ))}
+                {compactItems
                   .filter(
                     ({ id }) =>
                       !favoriteToolItems.some((fav) => fav.id === id) &&
-                      !recentToolItems.some((rec) => rec.id === id),
+                      !(
+                        showRecentTools &&
+                        recentExpanded &&
+                        recentToolItems.some((rec) => rec.id === id)
+                      ),
                   )
+                  .slice(0, 8)
                   .map(({ id, tool }) => (
                     <ToolButton
-                      key={`rec-${id}`}
-                      id={id as ToolId}
+                      key={`compact-${id}`}
+                      id={id}
                       tool={tool}
                       isSelected={selectedToolKey === id}
                       onSelect={onSelect}
@@ -341,42 +367,62 @@ const ToolPicker = ({
                   </div>
                 </Box>
               )}
-              {!reorderMode && recentToolItems.length > 0 && (
+              {!reorderMode && showRecentTools && recentToolItems.length > 0 && (
                 <Box w="100%" data-testid="tool-picker-recent">
                   <SubcategoryHeader
                     label={t("toolPanel.fullscreen.recent", "Recent")}
+                    leftSlot={
+                      <button
+                        type="button"
+                        className="tool-recent-header-btn"
+                        aria-expanded={recentExpanded}
+                        aria-label={
+                          recentExpanded ? collapseGroupLabel : expandGroupLabel
+                        }
+                        title={
+                          recentExpanded ? collapseGroupLabel : expandGroupLabel
+                        }
+                        onClick={toggleRecentExpanded}
+                        data-testid="tool-picker-recent-toggle"
+                      >
+                        <Icon
+                          name={
+                            recentExpanded ? "chevron-down" : "chevron-right"
+                          }
+                          size="0.85rem"
+                        />
+                        <span className="tool-reorder-count">
+                          ({recentToolItems.length})
+                        </span>
+                      </button>
+                    }
+                    rightSlot={
+                      <button
+                        type="button"
+                        className="tool-recent-header-btn"
+                        aria-label={hideRecentLabel}
+                        title={hideRecentLabel}
+                        onClick={() => setShowRecentTools(false)}
+                        data-testid="tool-picker-recent-hide"
+                      >
+                        <Icon name="eye-off" size="0.8rem" />
+                      </button>
+                    }
                   />
-                  <div>
-                    {recentToolItems.map(({ id, tool }) => (
-                      <ToolButton
-                        key={`recent-${id}`}
-                        id={id}
-                        tool={tool}
-                        isSelected={selectedToolKey === id}
-                        onSelect={onSelect}
-                        hasStars
-                      />
-                    ))}
-                  </div>
-                </Box>
-              )}
-              {!reorderMode && recommendedItems.length > 0 && (
-                <Box w="100%">
-                  <SubcategoryHeader
-                    label={t("toolPanel.fullscreen.recommended", "Recommended")}
-                  />
-                  <div>
-                    {recommendedItems.map(({ id, tool }) => (
-                      <ToolButton
-                        key={`rec-${id}`}
-                        id={id as ToolId}
-                        tool={tool}
-                        isSelected={selectedToolKey === id}
-                        onSelect={onSelect}
-                        hasStars
-                      />
-                    ))}
-                  </div>
+                  {recentExpanded && (
+                    <div>
+                      {recentToolItems.map(({ id, tool }) => (
+                        <ToolButton
+                          key={`recent-${id}`}
+                          id={id}
+                          tool={tool}
+                          isSelected={selectedToolKey === id}
+                          onSelect={onSelect}
+                          hasStars
+                        />
+                      ))}
+                    </div>
+                  )}
                 </Box>
               )}
               {allSection &&
@@ -537,7 +583,7 @@ const ToolPicker = ({
                 )}
             </Stack>
 
-            {!quickSection && !allSection && <NoToolsFound />}
+            {!allSection && <NoToolsFound />}
 
             <div aria-hidden style={{ height: 200 }} />
           </>

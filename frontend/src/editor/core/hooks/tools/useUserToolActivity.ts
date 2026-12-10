@@ -8,6 +8,8 @@ import {
 } from "@editor/utils/toolOrdering";
 
 const RECENT_TOOLS_KEY = "stirlingpdf.recentTools";
+const RECENT_EXPANDED_KEY = "stirlingpdf.recentExpanded";
+const SHOW_RECENT_TOOLS_KEY = "stirlingpdf.showRecentTools";
 const FAVORITE_TOOLS_KEY = "stirlingpdf.favoriteTools";
 const SUBCATEGORY_ORDER_KEY = "stirlingpdf.subcategoryOrder";
 const TOOL_ORDER_BY_SUBCATEGORY_KEY = "stirlingpdf.toolOrderBySubcategory";
@@ -36,6 +38,8 @@ function writeJsonStorage(key: string, value: unknown): void {
 
 export function useToolHistory() {
   const [recentTools, setRecentTools] = useState<ToolId[]>([]);
+  const [recentExpanded, setRecentExpanded] = useState<boolean>(false);
+  const [showRecentTools, setShowRecentToolsState] = useState<boolean>(true);
   const [favoriteTools, setFavoriteTools] = useState<ToolId[]>([]);
   const [subcategoryOrder, setSubcategoryOrder] = useState<SubcategoryId[]>([]);
   const [toolOrderBySubcategory, setToolOrderBySubcategory] =
@@ -45,6 +49,12 @@ export function useToolHistory() {
   useEffect(() => {
     const recent = readJsonStorage<ToolId[]>(RECENT_TOOLS_KEY, []);
     if (Array.isArray(recent)) setRecentTools(recent);
+
+    const expanded = readJsonStorage<boolean>(RECENT_EXPANDED_KEY, false);
+    if (typeof expanded === "boolean") setRecentExpanded(expanded);
+
+    const showRecent = readJsonStorage<boolean>(SHOW_RECENT_TOOLS_KEY, true);
+    if (typeof showRecent === "boolean") setShowRecentToolsState(showRecent);
 
     const favorites = readJsonStorage<ToolId[]>(FAVORITE_TOOLS_KEY, []);
     if (Array.isArray(favorites)) setFavoriteTools(favorites);
@@ -59,6 +69,19 @@ export function useToolHistory() {
     if (toolOrders && typeof toolOrders === "object") {
       setToolOrderBySubcategory(toolOrders);
     }
+  }, []);
+
+  const toggleRecentExpanded = useCallback(() => {
+    setRecentExpanded((prev) => {
+      const next = !prev;
+      writeJsonStorage(RECENT_EXPANDED_KEY, next);
+      return next;
+    });
+  }, []);
+
+  const setShowRecentTools = useCallback((show: boolean) => {
+    setShowRecentToolsState(show);
+    writeJsonStorage(SHOW_RECENT_TOOLS_KEY, show);
   }, []);
 
   // Record a recently used tool at the front (deduplicated, capped)
@@ -178,11 +201,15 @@ export function useToolHistory() {
 
   return {
     recentTools,
+    recentExpanded,
+    showRecentTools,
     favoriteTools,
     subcategoryOrder,
     toolOrderBySubcategory,
     hasCustomOrdering,
     recordRecentTool,
+    toggleRecentExpanded,
+    setShowRecentTools,
     toggleFavorite,
     reorderFavoriteTools,
     reorderSubcategory,

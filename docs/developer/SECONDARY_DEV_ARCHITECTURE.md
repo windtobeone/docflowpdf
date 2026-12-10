@@ -78,21 +78,23 @@ Docker 容器: stirling-pdf-dev-fat (0.0.0.0:18082 -> 8080)
 为解决默认工具按固定分组排列导致高频工具靠后的问题，前端工具列表实现以下交互增强与本地持久化契约：
 - **持久化存储键（`localStorage`）**：
   - `stirlingpdf.recentTools` (`ToolId[]`)：自动记录用户最近点击选用的工具，去重置顶并最多保存 `8` 条；展示时自动排除已在收藏中的工具。
+  - `stirlingpdf.recentExpanded` (`boolean`)：控制“最近使用”区域展开状态，默认 `false`（折叠为紧凑单行，避免遮挡置顶分组）。
+  - `stirlingpdf.showRecentTools` (`boolean`)：控制是否显示“最近使用”区域，默认 `true`，可在排序模式控制区一键显示/隐藏。
   - `stirlingpdf.favoriteTools` (`ToolId[]`)：沿用现有收藏键，支持调整收藏顺序。
   - `stirlingpdf.subcategoryOrder` (`SubcategoryId[]`)：用户自定义的分组上下顺序。
   - `stirlingpdf.toolOrderBySubcategory` (`Partial<Record<SubcategoryId, ToolId[]>>`)：用户自定义的各分组内工具顺序。
 - **核心模块与状态契约**：
   - `frontend/src/editor/core/utils/toolOrdering.ts`：提供纯函数 `reorderList`、`mergeSubcategoryOrder`、`sortToolsInSubcategory`、`buildRecentToolItems`。
-  - `frontend/src/editor/core/hooks/tools/useUserToolActivity.ts`：`useToolHistory()` 维护并持久化 `recentTools`、`favoriteTools`、`subcategoryOrder`、`toolOrderBySubcategory` 与 `hasCustomOrdering`，提供 `recordRecentTool`、`reorderFavoriteTools`、`reorderSubcategory`、`reorderToolInSubcategory`、`resetToolOrdering`。
-  - `ToolWorkflowContext`：在 `handleToolSelect` / `handleToolSelectForced` 选中有效工具时调用 `recordRecentTool`，并向 `useToolWorkflowData` / `useToolWorkflowActions` 暴露排序状态与操作方法。
-  - `useToolSections`：根据自定义 `subcategoryOrder` 与 `toolOrderBySubcategory` 对 `all` 分组及其工具排序（在无 Provider 的独立测试中安全回退默认顺序）。
+  - `frontend/src/editor/core/hooks/tools/useUserToolActivity.ts`：`useToolHistory()` 维护并持久化 `recentTools`、`recentExpanded`、`showRecentTools`、`favoriteTools`、`subcategoryOrder`、`toolOrderBySubcategory` 与 `hasCustomOrdering`，提供 `recordRecentTool`、`toggleRecentExpanded`、`setShowRecentTools`、`reorderFavoriteTools`、`reorderSubcategory`、`reorderToolInSubcategory`、`resetToolOrdering`。
+  - `ToolWorkflowContext`：在 `handleToolSelect` / `handleToolSelectForced` 选中有效工具时调用 `recordRecentTool`，并向 `useToolWorkflowData` / `useToolWorkflowActions` 暴露排序与最近使用状态与操作方法。
+  - `useToolSections`：将原 `RECOMMENDED_TOOLS` 工具一并归位到各自 `subcategoryId` 所属的 `all` 分组中（确保不丢失任何工具且全部参与排序），并根据自定义 `subcategoryOrder` 与 `toolOrderBySubcategory` 对 `all` 分组及其工具排序（在无 Provider 的独立测试中安全回退默认顺序）。
 - **UI 交互与国际化（`ToolPanel.tsx`、`ToolPicker.tsx`、`FullscreenToolList.tsx`）**：
-  - 正常模式下，工具栏按 **收藏 → 最近使用 → 推荐 → 自定义顺序的全部分组** 展示。
-  - 列表头部提供“调整顺序”开关按钮（`arrow-up-down`）；进入排序模式后展示提示条、“恢复默认”与“完成”按钮：
+  - 正常模式下移除顶部固定的“推荐（Recommended）”区块，列表按 **收藏 →（可选且默认折叠的）最近使用 → 自定义顺序的全部分组** 展示，让用户置顶的分组直接位于列表最上方。
+  - 列表头部提供“调整顺序”开关按钮（`arrow-up-down`）；进入排序模式后展示提示条、“显示/隐藏最近使用”、“恢复默认”与“完成”按钮：
     1. **默认折叠大分组**：进入排序模式时默认将所有分组折叠为紧凑单行（一屏可览全部分组），点击分组左侧展开箭头按需展开调整组内工具；
     2. **一键置顶**：`ReorderArrows` 在 `↑` / `↓` 旁提供图钉置顶按钮（`pin`），点击可将分组、收藏项或组内工具直接移至索引 `0`；
     3. **拖拽边缘自动滚动**：`frontend/src/editor/core/hooks/useDragAutoScroll.ts` 在拖拽经过容器上下 `56px` 边缘热区时通过 `requestAnimationFrame` 平滑滚动 `.tool-picker-scrollable`，并在释放/离开时自动停止。
-  - 排序模式下点击工具条目不触发跳转；`en-US/translation.toml` 与 `zh-CN/translation.toml` 同步补充 `toolPanel.recent`、`toolPanel.reorder*`（含 `reorderPinTop`、`reorderExpandGroup`、`reorderCollapseGroup`）词条。
+  - 排序模式下点击工具条目不触发跳转；`en-US/translation.toml` 与 `zh-CN/translation.toml` 同步补充 `toolPanel.recent`、`toolPanel.reorder*`（含 `reorderPinTop`、`reorderExpandGroup`、`reorderCollapseGroup`、`showRecentTools`、`hideRecentTools`）词条。
 
 ---
 

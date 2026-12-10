@@ -86,12 +86,10 @@ export function useToolSections(
 
       Object.entries(subs).forEach(([s, tools]) => {
         const subcategoryId = s as SubcategoryId;
-        // Build the 'all' collection without duplicating recommended tools
-        // Recommended tools are shown in the Quick section only
-        if (categoryId !== ToolCategoryId.RECOMMENDED_TOOLS) {
-          if (!all[subcategoryId]) all[subcategoryId] = [];
-          all[subcategoryId].push(...tools);
-        }
+        // Include every category (including formerly-recommended tools) so all
+        // tools appear under their subcategory and participate in custom ordering.
+        if (!all[subcategoryId]) all[subcategoryId] = [];
+        all[subcategoryId].push(...tools);
       });
 
       if (categoryId === ToolCategoryId.RECOMMENDED_TOOLS) {

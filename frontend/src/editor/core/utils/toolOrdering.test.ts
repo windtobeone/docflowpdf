@@ -18,6 +18,7 @@ import {
   DRAG_SCROLL_THRESHOLD_PX,
   computeEdgeScrollDelta,
 } from "@editor/hooks/useDragAutoScroll";
+import { useToolSections } from "@editor/hooks/useToolSections";
 import { useToolHistory } from "@editor/hooks/tools/useUserToolActivity";
 
 const stubComponent = () => null;
@@ -174,6 +175,53 @@ describe("useToolHistory ordering & recent activity", () => {
       );
     });
     expect(result.current.subcategoryOrder[0]).toBe(SubcategoryId.GENERAL);
+  });
+
+  it("keeps Recent collapsed by default and persists toggle/visibility state", () => {
+    const { result } = renderHook(() => useToolHistory());
+    expect(result.current.recentExpanded).toBe(false);
+    expect(result.current.showRecentTools).toBe(true);
+
+    act(() => {
+      result.current.toggleRecentExpanded();
+      result.current.setShowRecentTools(false);
+    });
+    expect(result.current.recentExpanded).toBe(true);
+    expect(result.current.showRecentTools).toBe(false);
+    expect(localStorage.getItem("stirlingpdf.recentExpanded")).toBe("true");
+    expect(localStorage.getItem("stirlingpdf.showRecentTools")).toBe("false");
+  });
+});
+
+describe("useToolSections merges recommended tools into all subcategories", () => {
+  it("places RECOMMENDED_TOOLS items into their regular subcategory under all", () => {
+    const filtered = [
+      {
+        item: [
+          "merge" as ToolId,
+          makeToolEntry({
+            categoryId: ToolCategoryId.RECOMMENDED_TOOLS,
+            subcategoryId: SubcategoryId.GENERAL,
+          }),
+        ] as [ToolId, ToolRegistryEntry],
+      },
+      {
+        item: [
+          "split" as ToolId,
+          makeToolEntry({
+            categoryId: ToolCategoryId.STANDARD_TOOLS,
+            subcategoryId: SubcategoryId.GENERAL,
+          }),
+        ] as [ToolId, ToolRegistryEntry],
+      },
+    ];
+
+    const { result } = renderHook(() => useToolSections(filtered));
+    const allSection = result.current.sections.find((s) => s.key === "all");
+    const generalGroup = allSection?.subcategories.find(
+      (sc) => sc.subcategoryId === SubcategoryId.GENERAL,
+    );
+    expect(generalGroup?.tools.map((t) => t.id)).toEqual(["merge", "split"]);
   });
 });
 

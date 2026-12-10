@@ -40,7 +40,14 @@ const FullscreenToolList = ({
   onSelect,
 }: FullscreenToolListProps) => {
   const { t } = useTranslation();
-  const { toolRegistry, favoriteTools, recentTools } = useToolWorkflow();
+  const {
+    toolRegistry,
+    favoriteTools,
+    recentTools,
+    recentExpanded,
+    showRecentTools,
+    toggleRecentExpanded,
+  } = useToolWorkflow();
 
   const { sections, searchGroups } = useToolSections(
     filteredTools,
@@ -56,26 +63,11 @@ const FullscreenToolList = ({
     [recentTools, toolRegistry, favoriteTools],
   );
 
-  const quickSection = useMemo(
-    () => sections.find((section) => section.key === "quick"),
-    [sections],
-  );
-  const recommendedItems = useMemo(() => {
-    if (!quickSection)
-      return [] as Array<{ id: ToolId; tool: ToolRegistryEntry }>;
-    const items: Array<{ id: ToolId; tool: ToolRegistryEntry }> = [];
-    quickSection.subcategories.forEach((sc) =>
-      sc.tools.forEach((t) => items.push(t)),
-    );
-    return items;
-  }, [quickSection]);
-
-  // Show recent/recommended/favorites section only when not searching
+  // Show favorites / recent section only when not searching
   const showRecentFavorites =
     searchQuery.trim().length === 0 &&
-    (recommendedItems.length > 0 ||
-      favoriteToolItems.length > 0 ||
-      recentToolItems.length > 0);
+    (favoriteToolItems.length > 0 ||
+      (showRecentTools && recentToolItems.length > 0));
 
   const subcategoryGroups = useMemo(() => {
     if (searchQuery.trim().length > 0) {
@@ -191,14 +183,18 @@ const FullscreenToolList = ({
             </section>
           )}
 
-          {recentToolItems.length > 0 && (
+          {showRecentTools && recentToolItems.length > 0 && (
             <section
               className="tool-panel__fullscreen-group tool-panel__fullscreen-group--special"
               style={{
                 borderColor: "var(--c-border-subtle)",
               }}
             >
-              <header className="tool-panel__fullscreen-section-header">
+              <header
+                className="tool-panel__fullscreen-section-header"
+                style={{ cursor: "pointer" }}
+                onClick={toggleRecentExpanded}
+              >
                 <div className="tool-panel__fullscreen-section-title">
                   <span
                     className="tool-panel__fullscreen-section-icon"
@@ -207,7 +203,9 @@ const FullscreenToolList = ({
                     }}
                     aria-hidden
                   >
-                    <Icon name="clock" />
+                    <Icon
+                      name={recentExpanded ? "chevron-down" : "chevron-right"}
+                    />
                   </span>
                   <Text size="sm" fw={600} tt="uppercase" lts={0.5} c="dimmed">
                     {t("toolPanel.fullscreen.recent", "Recent")}
@@ -217,65 +215,20 @@ const FullscreenToolList = ({
                   {recentToolItems.length}
                 </Badge>
               </header>
-              {showDescriptions ? (
-                <div className="tool-panel__fullscreen-grid tool-panel__fullscreen-grid--detailed">
-                  {recentToolItems.map(
-                    (item) => item && renderToolItem(item.id, item.tool),
-                  )}
-                </div>
-              ) : (
-                <div className="tool-panel__fullscreen-list">
-                  {recentToolItems.map(
-                    (item) => item && renderToolItem(item.id, item.tool),
-                  )}
-                </div>
-              )}
-            </section>
-          )}
-
-          {recommendedItems.length > 0 && (
-            <section
-              className="tool-panel__fullscreen-group tool-panel__fullscreen-group--special"
-              style={{
-                borderColor: "var(--fullscreen-border-recommended)",
-              }}
-            >
-              <header className="tool-panel__fullscreen-section-header">
-                <div className="tool-panel__fullscreen-section-title">
-                  <span
-                    className="tool-panel__fullscreen-section-icon"
-                    style={{
-                      color: "var(--special-color-recommended)",
-                    }}
-                    aria-hidden
-                  >
-                    <Icon name="thumbs-up" />
-                  </span>
-                  <Text size="sm" fw={600} tt="uppercase" lts={0.5} c="dimmed">
-                    {t("toolPanel.fullscreen.recommended", "Recommended")}
-                  </Text>
-                </div>
-                <Badge
-                  size="sm"
-                  variant="colored"
-                  color="var(--special-color-recommended)"
-                >
-                  {recommendedItems.length}
-                </Badge>
-              </header>
-              {showDescriptions ? (
-                <div className="tool-panel__fullscreen-grid tool-panel__fullscreen-grid--detailed">
-                  {recommendedItems.map((item) =>
-                    renderToolItem(item.id, item.tool),
-                  )}
-                </div>
-              ) : (
-                <div className="tool-panel__fullscreen-list">
-                  {recommendedItems.map((item) =>
-                    renderToolItem(item.id, item.tool),
-                  )}
-                </div>
-              )}
+              {recentExpanded &&
+                (showDescriptions ? (
+                  <div className="tool-panel__fullscreen-grid tool-panel__fullscreen-grid--detailed">
+                    {recentToolItems.map(
+                      (item) => item && renderToolItem(item.id, item.tool),
+                    )}
+                  </div>
+                ) : (
+                  <div className="tool-panel__fullscreen-list">
+                    {recentToolItems.map(
+                      (item) => item && renderToolItem(item.id, item.tool),
+                    )}
+                  </div>
+                ))}
             </section>
           )}
         </>
