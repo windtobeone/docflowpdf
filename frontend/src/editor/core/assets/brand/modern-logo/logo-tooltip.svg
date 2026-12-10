@@ -1,4 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
-<path d="M7.26375 95.8344L123.374 4.32822e-05L123.375 89.4987L7.26375 185.333L7.26375 95.8344Z" fill="white"/>
-<path d="M68.4794 102.395L184.728 6.44717L184.728 96.052L68.4794 192L68.4794 102.395Z" fill="white" fill-opacity="0.6"/>
-</svg> 
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+  <!-- Outer white border for clean contrast on both light and dark surfaces -->
+  <path d="M132 62 L308 62 L368 122 L368 438 L132 438 Z" fill="#ffffff" stroke="#ffffff" stroke-width="34" stroke-linejoin="round"/>
+  <!-- Deep indigo-purple document frame & fold -->
+  <path d="M132 62 L308 62 L368 122 L368 438 L132 438 Z" fill="#3a3066" stroke="#3a3066" stroke-width="14" stroke-linejoin="round"/>
+  <!-- Sky-blue document body -->
+  <path d="M150 80 L300 80 L300 130 L350 130 L350 420 L150 420 Z" fill="#7fc8ff"/>
+  <!-- Geometric DocFlow bars -->
+  <rect x="180" y="194" width="106" height="32" rx="16" fill="#ffffff"/>
+  <rect x="198" y="254" width="124" height="32" rx="16" fill="#ffffff"/>
+  <rect x="180" y="314" width="114" height="32" rx="16" fill="#ffffff"/>
+</svg>

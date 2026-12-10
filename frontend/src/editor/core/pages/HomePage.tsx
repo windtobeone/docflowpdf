@@ -17,6 +17,7 @@ import urlSeoOverrides from "@editor/data/urlSeoOverrides.json";
 import { useBaseUrl } from "@editor/hooks/useBaseUrl";
 import { useIsMobile, useIsTouch } from "@editor/hooks/useIsMobile";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
+import { useBrandName } from "@editor/config/brand";
 import { LogoIcon } from "@editor/components/shared/LogoIcon";
 import { Wordmark } from "@editor/components/shared/Wordmark";
 import { useFileContext } from "@editor/contexts/file/fileHooks";
@@ -355,7 +356,10 @@ export default function HomePage() {
     )?.hideToolPanel ??
       false);
 
-  const brandAltText = t("home.mobile.brandAlt", "Stirling PDF logo");
+  const appName = useBrandName();
+  const brandAltText = t("home.mobile.brandAlt", "{{appName}} logo", {
+    appName,
+  });
 
   const quickNavToolReasons = useMemo(() => {
     const reasons: QuickNavToolReasons = {};
@@ -531,9 +535,6 @@ export default function HomePage() {
   // all share the one `convert` tool, so prefer a per-URL SEO override when the
   // path has one - this keeps the hydrated title/description matching the
   // keyword-targeted copy that crawlers see in the prerendered HTML.
-  const appName = config?.appNameNavbar || "Stirling PDF";
-  // The override copy is English-only (it mirrors the prerendered HTML), so
-  // every other locale keeps its translated tool name and description.
   const isEnglish = (i18n.resolvedLanguage || i18n.language || "").startsWith(
     "en",
   );
@@ -547,7 +548,7 @@ export default function HomePage() {
     : undefined;
   const defaultDescription = t(
     "app.description",
-    "A free, private PDF editor you can run on any infrastructure.",
+    "DocFlow 文档流 — 私有部署、安全高效的 PDF 文档处理工作台。",
   );
   const metaTitle = seoOverride
     ? `${seoOverride.title} - ${appName}`
@@ -559,6 +560,7 @@ export default function HomePage() {
   useDocumentMeta({
     title: metaTitle,
     description: metaDescription,
+    siteName: appName,
     ogTitle: metaTitle,
     ogDescription: metaDescription,
     ogImage: getToolOgImage(baseUrl, selectedToolKey),

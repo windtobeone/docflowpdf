@@ -83,7 +83,13 @@
   --p-indigo-400: #818cf8;
   --p-indigo-500: #6366f1;
   --p-indigo-600: #4f46e5;
+  --p-indigo-700: #4338ca;
   --p-indigo-800: #3730a3;
+
+  /* DocFlow brand indigo + sky palette (harmonizes with #3a3066 + #7fc8ff logo). */
+  --p-brand-indigo-700: #3a3066;
+  --p-brand-indigo-900: #29224a;
+  --p-brand-sky: #7fc8ff;
 
   /* Extended accent/status/neutral weights referenced by app CSS. */
   --p-azure-300: #7ab4ff;

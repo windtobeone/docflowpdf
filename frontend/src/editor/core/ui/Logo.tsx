@@ -1,12 +1,11 @@
 import type { CSSProperties } from "react";
 import { Icon } from "@editor/ui/Icon";
-import wordmarkLightUrl from "@editor/assets/brand/branding-logo/wordmark-light.svg";
-import wordmarkDarkUrl from "@editor/assets/brand/branding-logo/wordmark-dark.svg";
-// The mark takes its two fills from the brand mark's path classes.
+import { useBrandName } from "@editor/config/brand";
+// The mark takes its fills from the brand mark CSS tokens.
 import "@editor/components/shared/BrandMark.css";
 import "@editor/ui/Logo.css";
 
-/** iconOnly = mark; textOnly = "Stirling" wordmark; iconAndText = both. */
+/** iconOnly = mark; textOnly = brand wordmark; iconAndText = both. */
 export type LogoVariant = "iconOnly" | "iconAndText" | "textOnly";
 
 interface LogoProps {
@@ -15,7 +14,7 @@ interface LogoProps {
   orientation?: "horizontal" | "vertical";
   /** Height of the mark (CSS length). */
   iconHeight?: string;
-  /** Height of the wordmark (CSS length). */
+  /** Font size / height of the wordmark (CSS length). */
   textHeight?: string;
   /** Gap between mark and wordmark. */
   gap?: string;
@@ -25,10 +24,8 @@ interface LogoProps {
 }
 
 /**
- * Shared brand lockup used across editor + processor. The mark is theme-
- * agnostic; the wordmark swaps light/dark via CSS so it tracks the active
- * colour scheme in both the editor (data-mantine-color-scheme) and the portal
- * (data-theme).
+ * Shared brand lockup used across editor + processor. The mark uses brand SVG
+ * tokens while the wordmark renders the configured brand name dynamically.
  */
 export function Logo({
   variant = "iconAndText",
@@ -38,8 +35,10 @@ export function Logo({
   gap = "0.5rem",
   className,
   style,
-  alt = "Stirling",
+  alt,
 }: LogoProps) {
+  const brandName = useBrandName();
+  const resolvedAlt = alt ?? brandName;
   const showIcon = variant === "iconOnly" || variant === "iconAndText";
   const showText = variant === "textOnly" || variant === "iconAndText";
 
@@ -66,28 +65,17 @@ export function Logo({
           name="stirling-mark"
           className="sui-logo__mark"
           size={iconHeight}
-          title={showText ? undefined : alt}
+          title={showText ? undefined : resolvedAlt}
         />
       )}
       {showText && (
-        <>
-          <img
-            className="sui-logo__wordmark sui-logo__wordmark--light"
-            src={wordmarkLightUrl}
-            alt={alt}
-            width={58}
-            height={21}
-            style={{ height: textHeight }}
-          />
-          <img
-            className="sui-logo__wordmark sui-logo__wordmark--dark"
-            src={wordmarkDarkUrl}
-            alt={alt}
-            width={58}
-            height={21}
-            style={{ height: textHeight }}
-          />
-        </>
+        <span
+          className="sui-logo__wordmark-text"
+          style={{ fontSize: textHeight }}
+          aria-label={resolvedAlt}
+        >
+          {brandName}
+        </span>
       )}
     </span>
   );

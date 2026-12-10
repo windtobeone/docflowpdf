@@ -20,6 +20,7 @@ import {
 import { Z_INDEX_OVER_CONFIG_MODAL } from "@editor/styles/zIndex";
 import type { GeneralCardProps } from "@editor/components/shared/config/configSections/server/serverCardProps";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
+import { DEFAULT_BRAND_NAME } from "@editor/config/brand";
 
 /** Branding, languages and the system-wide toggles. Writes ui.* and system.*. */
 export function SystemCard({
@@ -102,7 +103,7 @@ export function SystemCard({
                 ui: { ...settings.ui, appNameNavbar: e.target.value },
               })
             }
-            placeholder="Stirling PDF"
+            placeholder={DEFAULT_BRAND_NAME}
             disabled={!loginEnabled}
           />
         </div>

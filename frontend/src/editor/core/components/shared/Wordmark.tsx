@@ -1,20 +1,39 @@
 import React from "react";
-import { useMantineColorScheme } from "@mantine/core";
-import { useLogoAssets } from "@editor/hooks/useLogoAssets";
+import { useBrandName } from "@editor/config/brand";
 
-interface WordmarkProps extends React.ImgHTMLAttributes<HTMLImageElement> {
+interface WordmarkProps extends React.HTMLAttributes<HTMLSpanElement> {
   alt?: string;
   muted?: boolean;
 }
 
-export function Wordmark({ alt = "", muted = false, ...props }: WordmarkProps) {
-  const { colorScheme } = useMantineColorScheme();
-  const isDark = colorScheme === "dark";
-  const { wordmark } = useLogoAssets();
+export function Wordmark({
+  alt,
+  muted = false,
+  className,
+  style,
+  ...props
+}: WordmarkProps) {
+  const brandName = useBrandName();
 
-  // light: black text (standard) or grey text (muted)
-  // dark:  white text for both variants
-  const src = isDark ? wordmark.white : muted ? wordmark.grey : wordmark.black;
-
-  return <img src={src} alt={alt} {...props} />;
+  return (
+    <span
+      className={className}
+      aria-label={alt || brandName}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        fontWeight: 700,
+        fontSize: "1.125rem",
+        letterSpacing: "-0.02em",
+        lineHeight: 1.1,
+        whiteSpace: "nowrap",
+        color: muted ? "var(--c-text-muted)" : "var(--c-text)",
+        userSelect: "none",
+        ...style,
+      }}
+      {...props}
+    >
+      {brandName}
+    </span>
+  );
 }

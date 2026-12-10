@@ -180,12 +180,12 @@
   --text-always-dark-muted: var(--p-gray-500);
 
   /* Icon colors for light mode */
-  --icon-tools-bg: var(--p-blue-500);
+  --icon-tools-bg: var(--p-indigo-600);
   --icon-tools-color: #ffffff;
-  --icon-files-color: var(--p-blue-500);
+  --icon-files-color: var(--p-indigo-600);
 
   /* Colors for tooltips */
-  --tooltip-header-bg: var(--p-blue-700);
+  --tooltip-header-bg: var(--p-brand-indigo-700);
   --tooltip-header-color: white;
   --tooltip-pinned-header-bg: var(--tooltip-header-bg);
   --tooltip-pinned-header-color: var(--tooltip-header-color);
@@ -196,26 +196,26 @@
   --icon-inactive-color: #ffffff;
 
   /* doubly lighter rule line */
-  --text-brand-accent: var(--p-red-600);
+  --text-brand-accent: var(--p-indigo-600);
 
   /* PDF text selection colors */
-  --pdf-selection-bg: color-mix(in srgb, var(--p-blue-500) 20%, transparent);
-  --pdf-selection-ring: color-mix(in srgb, var(--p-blue-500) 18%, transparent);
+  --pdf-selection-bg: color-mix(in srgb, var(--p-indigo-500) 20%, transparent);
+  --pdf-selection-ring: color-mix(in srgb, var(--p-indigo-500) 18%, transparent);
 
   /* container */
   --landing-button-bg: var(--c-surface);
-  --landing-button-border: var(--p-blue-400);
+  --landing-button-border: var(--p-indigo-400);
   --landing-button-hover-bg: var(--p-gray-50);
 
   /* drop state */
-  --landing-drop-inner-paper-bg: var(--p-blue-400);
-  --landing-drop-inner-paper-border: var(--p-blue-400);
+  --landing-drop-inner-paper-bg: var(--p-indigo-400);
+  --landing-drop-inner-paper-border: var(--p-indigo-400);
 
   /* landing hero & stack */
   --landing-hero-gradient: linear-gradient(
     135deg,
-    var(--p-blue-500) 0%,
-    var(--p-blue-500) 100%
+    var(--p-indigo-600) 0%,
+    var(--p-brand-indigo-700) 100%
   );
   --landing-stack-w: 224px;
   --landing-stack-h: 176px;
@@ -229,7 +229,7 @@
 
   /* selected file header colors */
   --header-selected-bg: var(
-    --p-blue-500
+    --p-indigo-600
   ); /* light mode selected header matches dark */
   --header-selected-fg: #ffffff;
 
@@ -250,10 +250,10 @@
 
   --modal-nav-bg: var(--p-gray-100);
   --modal-nav-section-title: var(--p-gray-500);
-  --modal-nav-item-active: var(--p-blue-500);
+  --modal-nav-item-active: var(--p-indigo-600);
   --modal-nav-item-active-bg: color-mix(
     in srgb,
-    var(--p-blue-500) 8%,
+    var(--p-indigo-500) 10%,
     transparent
   );
   --modal-content-bg: var(--p-white);
@@ -445,8 +445,8 @@
 
   /* Icon colors for dark mode */
   --icon-tools-bg: var(--p-zinc-650);
-  --icon-tools-color: var(--p-blue-400);
-  --icon-files-color: var(--p-blue-400);
+  --icon-tools-color: var(--p-indigo-400);
+  --icon-files-color: var(--p-indigo-400);
 
   /* Inactive icon colors for dark mode */
   --icon-inactive-bg: var(--p-zinc-800);
@@ -455,13 +455,13 @@
   /* Dark mode tooltip colors */
   --tooltip-header-bg: var(--c-surface-raised);
   --tooltip-header-color: var(--c-text);
-  /* Light mode's header blue, so a pinned tooltip reads as pinned on a dark
-     surface too. White on blue 700 is 6.7:1; white on --c-primary fails 4.5:1. */
-  --tooltip-pinned-header-bg: var(--p-blue-700);
+  /* Light mode's header indigo, so a pinned tooltip reads as pinned on a dark
+     surface too. White on indigo 600 clears 4.5:1. */
+  --tooltip-pinned-header-bg: var(--p-indigo-600);
   --tooltip-pinned-header-color: var(--p-white);
   --tooltip-border: var(--c-border);
 
-  --text-brand-accent: var(--p-red-500);
+  --text-brand-accent: var(--p-indigo-400);
 
   /* Compare badge text colors (dark mode): lighter for readability */
   --spdf-compare-removed-badge-fg: var(--color-red-500);
@@ -476,7 +476,7 @@
   --landing-button-hover-bg: var(--c-surface-raised);
 
   /* selected file header colors for dark */
-  --header-selected-bg: var(--p-blue-700);
+  --header-selected-bg: var(--p-indigo-600);
   --header-selected-fg: #ffffff;
 
   /* Adjust shadows for dark mode */

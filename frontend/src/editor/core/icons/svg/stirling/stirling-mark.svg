@@ -1,7 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <!-- Scale only, anchored at the origin: BrandMark.css morphs these paths with matrices written in the mark's own 71x79 units. -->
-  <g transform="scale(0.303797)">
-    <path class="sui-brandmark__a" d="M0 39 L46.5 0 L46.5 35.5 L0 74.5 Z" />
-    <path class="sui-brandmark__b" d="M24 43 L70.5 4 L70.5 39.5 L24 78.5 Z" />
+  <g transform="scale(0.048)">
+    <path class="sui-brandmark__halo" d="M132 62 L308 62 L368 122 L368 438 L132 438 Z" fill="#ffffff" stroke="#ffffff" stroke-width="34" stroke-linejoin="round"/>
+    <path class="sui-brandmark__b" d="M132 62 L308 62 L368 122 L368 438 L132 438 Z" stroke-width="14" stroke-linejoin="round"/>
+    <path class="sui-brandmark__a" d="M150 80 L300 80 L300 130 L350 130 L350 420 L150 420 Z"/>
+    <rect x="180" y="194" width="106" height="32" rx="16" fill="#ffffff"/>
+    <rect x="198" y="254" width="124" height="32" rx="16" fill="#ffffff"/>
+    <rect x="180" y="314" width="114" height="32" rx="16" fill="#ffffff"/>
   </g>
 </svg>

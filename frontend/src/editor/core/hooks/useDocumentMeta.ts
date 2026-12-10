@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { DEFAULT_BRAND_NAME } from "@editor/config/brand";
 
 interface MetaOptions {
   title?: string;
   description?: string;
+  siteName?: string;
   ogTitle?: string;
   ogDescription?: string;
   ogImage?: string;
@@ -75,7 +77,7 @@ export const useDocumentMeta = (meta: MetaOptions) => {
     }
 
     // Update OpenGraph tags
-    updateOrCreateProperty("og:site_name", "Stirling PDF");
+    updateOrCreateProperty("og:site_name", meta.siteName || DEFAULT_BRAND_NAME);
     updateOrCreateProperty("og:locale", i18n.language.replace("-", "_"));
 
     if (meta.ogTitle) {
@@ -119,6 +121,7 @@ export const useDocumentMeta = (meta: MetaOptions) => {
   }, [
     meta.title,
     meta.description,
+    meta.siteName,
     meta.ogTitle,
     meta.ogDescription,
     meta.ogImage,

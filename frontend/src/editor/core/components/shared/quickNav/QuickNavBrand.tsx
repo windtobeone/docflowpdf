@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { BrandMark } from "@editor/components/shared/BrandMark";
+import { useBrandName } from "@editor/config/brand";
 import { useQuickNavHost } from "@editor/contexts/QuickNavHostContext";
 import { useSecretClicks } from "@editor/components/easterEgg/useSecretClicks";
 
@@ -11,7 +12,8 @@ export interface QuickNavBrandProps {
 
 export function QuickNavBrand({ onReturnHome }: QuickNavBrandProps) {
   const { t } = useTranslation();
-  const label = t("quickNav.home", "Stirling");
+  const brandName = useBrandName();
+  const label = t("quickNav.home", brandName);
   const host = useQuickNavHost();
 
   // Nothing happens where the app has not offered the action.

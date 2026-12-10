@@ -1,4 +1,5 @@
 import { Icon } from "@editor/ui/Icon";
+import { useBrandName } from "@editor/config/brand";
 import "@editor/components/shared/BrandMark.css";
 
 interface BrandMarkProps {
@@ -8,20 +9,17 @@ interface BrandMarkProps {
 }
 
 /**
- * The Stirling logo mark, rendered inline (not as an <img>) so its paths can
- * morph. At rest it is the two-tone red brand mark; when an ancestor marked
- * `[data-brandmark-morph]` is hovered / focused / open (`.is-open`), the two
- * parallelograms slide into a smaller downward chevron in the primary text
- * colour — a self-explaining "this opens a menu" affordance. See
- * BrandMark.css for the morph geometry.
+ * The DocFlow folded-document brand mark, rendered inline as an SVG so its
+ * theme colours track CSS tokens and its hover/open states stay crisp.
  */
 export function BrandMark({ height = "1.6rem", className }: BrandMarkProps) {
+  const brandName = useBrandName();
   return (
     <Icon
       name="stirling-mark"
       size={height}
       className={`sui-brandmark${className ? ` ${className}` : ""}`}
-      title="Stirling"
+      title={brandName}
     />
   );
 }

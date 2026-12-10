@@ -2017,7 +2017,7 @@ undoDelete = "撤销"
 width = "宽度"
 
 [app]
-description = "一个免费、私密的 PDF 编辑器，可在任何基础设施上运行。"
+description = "DocFlow 文档流 — 私有部署、安全高效的 PDF 文档处理工作台。"
 
 [appBanner]
 dismiss = "关闭"
@@ -6045,7 +6045,7 @@ tags = "合并,连接,联合,合并,合并 PDF,合并 PDF,连接 PDF,串联,追�
 title = "合并"
 
 [home.mobile]
-brandAlt = "Stirling PDF 标志"
+brandAlt = "DocFlow 文档流 标志"
 openFiles = "打开文件"
 swipeHint = "左右滑动以切换视图"
 tools = "工具"
@@ -12023,7 +12023,7 @@ files = "文件"
 account = "账户"
 docs = "文档"
 editor = "编辑器"
-home = "Stirling"
+home = "DocFlow 文档流"
 invite = "邀请"
 landmark = "快速导航"
 noProcessorAccess = "向管理员请求处理器访问权限"

@@ -6289,7 +6289,7 @@ tags = "combine,join,unite,merge,merge PDFs,combine PDFs,join PDFs,concatenate,a
 title = "Merge"
 
 [home.mobile]
-brandAlt = "Stirling PDF logo"
+brandAlt = "DocFlow logo"
 openFiles = "Open files"
 swipeHint = "Swipe left or right to switch views"
 tools = "Tools"
@@ -12374,7 +12374,7 @@ files = "Files"
 account = "Account"
 docs = "Documentation"
 editor = "Editor"
-home = "Stirling"
+home = "DocFlow 文档流"
 invite = "Invite"
 landmark = "Quick navigation"
 noProcessorAccess = "Ask an admin for processor access"
