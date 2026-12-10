@@ -9,6 +9,7 @@ import {
   BaseParametersHook,
 } from "@editor/hooks/tools/shared/useBaseParameters";
 import { localPaperSize } from "@editor/utils/paperSize";
+import { validatePageNumbers } from "@editor/utils/pageSelection";
 
 export interface SplitParameters extends BaseParameters {
   method: SplitMethod | null;
@@ -55,11 +56,11 @@ export const defaultParameters: SplitParameters = {
 export function validateSplitParameters(params: SplitParameters): boolean {
   switch (params.method) {
     case SPLIT_METHODS.BY_PAGES:
-      return params.pages.trim() !== "";
+      return validatePageNumbers(params.pages);
     case SPLIT_METHODS.BY_SECTIONS:
       if (params.hDiv === "" || params.vDiv === "") return false;
       if (params.splitMode === "CUSTOM") {
-        return (params.customPages || "").trim() !== "";
+        return validatePageNumbers(params.customPages || "");
       }
       return true;
     case SPLIT_METHODS.BY_SIZE:

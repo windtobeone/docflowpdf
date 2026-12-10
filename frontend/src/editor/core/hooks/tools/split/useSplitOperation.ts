@@ -22,6 +22,7 @@ import {
 } from "@editor/constants/splitConstants";
 import { useToolResources } from "@editor/hooks/tools/shared/useToolResources";
 import { zipFileService } from "@editor/services/zipFileService";
+import { normalizePageSelectionInput } from "@editor/utils/pageSelection";
 
 // Split routes to a different endpoint per method. This map is the single source
 // of truth: getSplitEndpoint returns from it, and the mapper types below are
@@ -54,7 +55,7 @@ export const splitToApiParams = (
 
   switch (method) {
     case SPLIT_METHODS.BY_PAGES:
-      return { pageNumbers: parameters.pages };
+      return { pageNumbers: normalizePageSelectionInput(parameters.pages) };
     case SPLIT_METHODS.BY_SECTIONS: {
       const sections: SectionsApiParams = {
         horizontalDivisions: Number(parameters.hDiv || "2"),
@@ -64,7 +65,9 @@ export const splitToApiParams = (
           "SPLIT_ALL") as SectionsApiParams["splitMode"],
       };
       if (parameters.splitMode === "CUSTOM" && parameters.customPages) {
-        sections.pageNumbers = parameters.customPages;
+        sections.pageNumbers = normalizePageSelectionInput(
+          parameters.customPages,
+        );
       }
       return sections;
     }

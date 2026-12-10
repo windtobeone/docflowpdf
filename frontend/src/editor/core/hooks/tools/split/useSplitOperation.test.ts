@@ -26,6 +26,14 @@ describe("splitToApiParams", () => {
     ).toEqual({ pageNumbers: "2,5" });
   });
 
+  test("byPages normalizes fullwidth Chinese punctuation and digits", () => {
+    expect(
+      splitToApiParams(
+        params({ method: SPLIT_METHODS.BY_PAGES, pages: "１，３， ５－６" }),
+      ),
+    ).toEqual({ pageNumbers: "1,3,5-6" });
+  });
+
   test("bySections sends divisions and split mode without custom pages", () => {
     expect(
       splitToApiParams(

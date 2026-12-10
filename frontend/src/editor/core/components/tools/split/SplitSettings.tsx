@@ -1,5 +1,9 @@
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 import {
+  normalizePageSelectionPunctuation,
+  validatePageNumbers,
+} from "@editor/utils/pageSelection";
+import {
   Stack,
   TextInput,
   Checkbox,
@@ -33,15 +37,32 @@ const SplitSettings = ({
 }: SplitSettingsProps) => {
   const { t } = useTranslation();
 
-  const renderByPagesForm = () => (
-    <TextInput
-      label={t("split.splitPages", "Pages")}
-      placeholder={t("pageSelectionPrompt", "e.g. 1,3,5-10")}
-      value={parameters.pages}
-      onChange={(e) => onParameterChange("pages", e.target.value)}
-      disabled={disabled}
-    />
-  );
+  const renderByPagesForm = () => {
+    const trimmed = parameters.pages.trim();
+    const invalid = trimmed.length > 0 && !validatePageNumbers(trimmed);
+    return (
+      <TextInput
+        label={t("split.splitPages", "Pages")}
+        placeholder={t("pageSelectionPrompt", "e.g. 1,3,5-10")}
+        value={parameters.pages}
+        onChange={(e) =>
+          onParameterChange(
+            "pages",
+            normalizePageSelectionPunctuation(e.target.value),
+          )
+        }
+        disabled={disabled}
+        error={
+          invalid
+            ? t(
+                "removePages.pageNumbers.error",
+                "Invalid page number format. Use numbers, ranges (1-5), or mathematical expressions (2n+1)",
+              )
+            : undefined
+        }
+      />
+    );
+  };
 
   const renderBySectionsForm = () => (
     <Stack gap="sm">
@@ -125,8 +146,22 @@ const SplitSettings = ({
             "e.g. 2,4,6",
           )}
           value={parameters.customPages || ""}
-          onChange={(e) => onParameterChange("customPages", e.target.value)}
+          onChange={(e) =>
+            onParameterChange(
+              "customPages",
+              normalizePageSelectionPunctuation(e.target.value),
+            )
+          }
           disabled={disabled}
+          error={
+            (parameters.customPages || "").trim().length > 0 &&
+            !validatePageNumbers(parameters.customPages || "")
+              ? t(
+                  "removePages.pageNumbers.error",
+                  "Invalid page number format. Use numbers, ranges (1-5), or mathematical expressions (2n+1)",
+                )
+              : undefined
+          }
         />
       )}
       <Checkbox

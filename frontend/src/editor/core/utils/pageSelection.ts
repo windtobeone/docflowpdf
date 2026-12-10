@@ -1,8 +1,32 @@
+/**
+ * Normalize fullwidth/Chinese IME punctuation and fullwidth digits into their
+ * ASCII equivalents without altering cursor length or mid-typing spaces.
+ */
+export function normalizePageSelectionPunctuation(input: string): string {
+  return input
+    .replace(/[，、；]/g, ",")
+    .replace(/[－—–～~]/g, "-")
+    .replace(/＋/g, "+")
+    .replace(/[０-９]/g, (ch) =>
+      String.fromCharCode(ch.charCodeAt(0) - 0xff10 + 0x30),
+    );
+}
+
+/**
+ * Fully normalize a page-selection string before validation or API submission:
+ * converts fullwidth punctuation/digits and removes spaces around separators.
+ */
+export function normalizePageSelectionInput(input: string): string {
+  return normalizePageSelectionPunctuation(input)
+    .replace(/\s*,\s*/g, ",")
+    .replace(/\s*-\s*/g, "-")
+    .replace(/\s+/g, "");
+}
+
 export const validatePageNumbers = (pageNumbers: string): boolean => {
   if (!pageNumbers.trim()) return false;
 
-  // Normalize input for validation: remove spaces around commas and other spaces
-  const normalized = pageNumbers.replace(/\s*,\s*/g, ",").replace(/\s+/g, "");
+  const normalized = normalizePageSelectionInput(pageNumbers);
   const parts = normalized.split(",");
 
   // Regular expressions for different page number formats

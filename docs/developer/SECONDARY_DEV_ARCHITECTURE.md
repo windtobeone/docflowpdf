@@ -96,6 +96,16 @@ Docker 容器: stirling-pdf-dev-fat (0.0.0.0:18082 -> 8080)
     3. **拖拽边缘自动滚动**：`frontend/src/editor/core/hooks/useDragAutoScroll.ts` 在拖拽经过容器上下 `56px` 边缘热区时通过 `requestAnimationFrame` 平滑滚动 `.tool-picker-scrollable`，并在释放/离开时自动停止。
   - 排序模式下点击工具条目不触发跳转；`en-US/translation.toml` 与 `zh-CN/translation.toml` 同步补充 `toolPanel.recent`、`toolPanel.reorder*`（含 `reorderPinTop`、`reorderExpandGroup`、`reorderCollapseGroup`、`showRecentTools`、`hideRecentTools`）词条。
 
+### 3.5 页码输入中文全角标点容错规范
+针对中文输入法下容易误输全角逗号 `，`、顿号 `、`、全角分号 `；`、全角连接符 `－`/`—`/`～` 及全角数字导致后端 `GeneralUtils.checkPageSelection` 校验失败（400）的问题，前端统一做标准化处理：
+- **公共工具函数（`frontend/src/editor/core/utils/pageSelection.ts`）**：
+  - `normalizePageSelectionPunctuation(input)`：将 `，`、`、`、`；` 映射为 `,`，将 `－`、`—`、`–`、`～`、`~` 映射为 `-`，将 `＋` 映射为 `+`，并将全角数字 `０-９` 转为半角 `0-9`；
+  - `normalizePageSelectionInput(input)`：在标点半角化基础上移除分隔符周围多余空白，作为接口提交前的规范化输出；
+  - `validatePageNumbers(pageNumbers)`：校验前先调用 `normalizePageSelectionInput`，保证全角标点输入时校验与提示一致。
+- **覆盖范围**：
+  - 拆分工具（`SplitSettings.tsx`、`useSplitParameters.ts`、`useSplitOperation.ts`）：输入时自动转换全角标点并在提交 `splitToApiParams` 前再次规范化；
+  - 删除页面（`useRemovePagesOperation.ts`）、裁剪（`useCropOperation.ts`）及批量页码选择（`parseSelection.ts`）同步复用同一标准化函数。
+
 ---
 
 ## 4. 完整版后端构建与 Compose 规范

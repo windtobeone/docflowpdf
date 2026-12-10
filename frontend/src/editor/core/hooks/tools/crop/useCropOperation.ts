@@ -15,6 +15,7 @@ import {
   defaultParameters,
 } from "@editor/hooks/tools/crop/useCropParameters";
 import { DEFAULT_CROP_AREA } from "@editor/constants/cropConstants";
+import { normalizePageSelectionInput } from "@editor/utils/pageSelection";
 
 const ENDPOINT = "/api/v1/general/crop" satisfies ToolEndpoint;
 type CropApiParams = ToolApiParams[typeof ENDPOINT];
@@ -25,7 +26,9 @@ type CropApiParams = ToolApiParams[typeof ENDPOINT];
 export const cropToApiParams = (parameters: CropParameters): CropApiParams => {
   const apiParams: CropApiParams = {
     autoCrop: parameters.autoCrop,
-    pageNumbers: parameters.pageNumbers,
+    pageNumbers: parameters.pageNumbers
+      ? normalizePageSelectionInput(parameters.pageNumbers)
+      : parameters.pageNumbers,
   };
 
   if (!parameters.autoCrop) {
