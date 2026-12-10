@@ -14,7 +14,6 @@ import {
   RemovePagesParameters,
   defaultParameters,
 } from "@editor/hooks/tools/removePages/useRemovePagesParameters";
-import { normalizePageSelectionInput } from "@editor/utils/pageSelection";
 // import { useToolResources } from '@editor/hooks/tools/shared/useToolResources';
 
 const ENDPOINT = "/api/v1/general/remove-pages" satisfies ToolEndpoint;
@@ -26,7 +25,7 @@ type RemovePagesApiParams = ToolApiParams[typeof ENDPOINT];
 export const removePagesToApiParams = (
   parameters: RemovePagesParameters,
 ): RemovePagesApiParams => ({
-  pageNumbers: normalizePageSelectionInput(parameters.pageNumbers),
+  pageNumbers: parameters.pageNumbers,
 });
 
 // Reconstruct the tool's UI parameters from a remove-pages request body, so a

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import { usePageSelectionTips } from "@editor/components/tooltips/usePageSelectionTips";
+import { getPageNumbersError } from "@editor/utils/pageSelection";
 import classes from "@editor/components/shared/pageSelection/BulkSelectionPanel.module.css";
 
 interface PageSelectionInputProps {
@@ -74,6 +75,11 @@ const PageSelectionInput = ({
           onUpdatePagesFromCSV(next);
         }}
         placeholder="1,3,5-10"
+        spellCheck={false}
+        autoComplete="off"
+        error={getPageNumbersError(csvInput, t, undefined, {
+          checkSyntax: false,
+        })}
         rightSection={
           csvInput && (
             <ActionIcon

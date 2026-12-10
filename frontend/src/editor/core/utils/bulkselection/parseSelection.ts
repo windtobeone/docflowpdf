@@ -1,5 +1,3 @@
-import { normalizePageSelectionPunctuation } from "@editor/utils/pageSelection";
-
 // A parser that converts selection expressions (e.g., "1-10 & 2n & !50-100", "odd", "2n-1")
 // into a list of page numbers within [1, maxPages].
 
@@ -35,7 +33,7 @@ export function parseSelection(input: string, maxPages: number): number[] {
   const clampedMax = Math.max(0, Math.floor(maxPages || 0));
   if (clampedMax === 0) return [];
 
-  const trimmed = normalizePageSelectionPunctuation(input || "").trim();
+  const trimmed = (input || "").trim();
   if (trimmed.length === 0) return [];
 
   try {
@@ -56,7 +54,7 @@ export function parseSelectionWithDiagnostics(
   const clampedMax = Math.max(0, Math.floor(maxPages || 0));
   if (clampedMax === 0) return { pages: [] };
 
-  const trimmed = normalizePageSelectionPunctuation(input || "").trim();
+  const trimmed = (input || "").trim();
   if (trimmed.length === 0) return { pages: [] };
 
   try {

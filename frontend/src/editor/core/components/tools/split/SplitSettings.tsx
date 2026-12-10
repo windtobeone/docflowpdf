@@ -1,8 +1,5 @@
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
-import {
-  normalizePageSelectionPunctuation,
-  validatePageNumbers,
-} from "@editor/utils/pageSelection";
+import { getDebouncedPageNumbersError } from "@editor/utils/pageSelection";
 import {
   Stack,
   TextInput,
@@ -11,6 +8,7 @@ import {
   Text,
   Select,
 } from "@mantine/core";
+import { useDebouncedValue } from "@mantine/hooks";
 import { Icon } from "@editor/ui/Icon";
 import { useTranslation } from "react-i18next";
 import { SPLIT_METHODS } from "@editor/constants/splitConstants";
@@ -36,30 +34,28 @@ const SplitSettings = ({
   disabled = false,
 }: SplitSettingsProps) => {
   const { t } = useTranslation();
+  const [debouncedPages] = useDebouncedValue(parameters.pages, 250);
+  const [debouncedCustomPages] = useDebouncedValue(
+    parameters.customPages || "",
+    250,
+  );
 
   const renderByPagesForm = () => {
-    const trimmed = parameters.pages.trim();
-    const invalid = trimmed.length > 0 && !validatePageNumbers(trimmed);
+    const error = getDebouncedPageNumbersError(
+      parameters.pages,
+      debouncedPages,
+      t,
+    );
     return (
       <TextInput
         label={t("split.splitPages", "Pages")}
         placeholder={t("pageSelectionPrompt", "e.g. 1,3,5-10")}
         value={parameters.pages}
-        onChange={(e) =>
-          onParameterChange(
-            "pages",
-            normalizePageSelectionPunctuation(e.target.value),
-          )
-        }
+        onChange={(e) => onParameterChange("pages", e.target.value)}
         disabled={disabled}
-        error={
-          invalid
-            ? t(
-                "removePages.pageNumbers.error",
-                "Invalid page number format. Use numbers, ranges (1-5), or mathematical expressions (2n+1)",
-              )
-            : undefined
-        }
+        spellCheck={false}
+        autoComplete="off"
+        error={error}
       />
     );
   };
@@ -146,22 +142,15 @@ const SplitSettings = ({
             "e.g. 2,4,6",
           )}
           value={parameters.customPages || ""}
-          onChange={(e) =>
-            onParameterChange(
-              "customPages",
-              normalizePageSelectionPunctuation(e.target.value),
-            )
-          }
+          onChange={(e) => onParameterChange("customPages", e.target.value)}
           disabled={disabled}
-          error={
-            (parameters.customPages || "").trim().length > 0 &&
-            !validatePageNumbers(parameters.customPages || "")
-              ? t(
-                  "removePages.pageNumbers.error",
-                  "Invalid page number format. Use numbers, ranges (1-5), or mathematical expressions (2n+1)",
-                )
-              : undefined
-          }
+          spellCheck={false}
+          autoComplete="off"
+          error={getDebouncedPageNumbersError(
+            parameters.customPages || "",
+            debouncedCustomPages,
+            t,
+          )}
         />
       )}
       <Checkbox

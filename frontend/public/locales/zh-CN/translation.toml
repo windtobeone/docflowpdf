@@ -7084,6 +7084,10 @@ title = "行与列（自定义模式）"
 [pageRemover]
 title = "删除页面"
 
+[pageSelection.error]
+fullwidth = "检测到中文或全角字符（{{chars}}），请切换英文输入法并使用半角逗号 , 和连字符 -。"
+fullwidthGeneric = "检测到全角空格或非英文字符，请切换英文输入法并使用半角逗号 , 和连字符 -。"
+
 [pageSelection.tooltip]
 description = "选择要用于操作的页面。支持单页、范围、公式以及 all 关键字。"
 

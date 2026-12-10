@@ -7343,6 +7343,10 @@ title = "Rows & Columns (Custom Mode)"
 [pageRemover]
 title = "Page Remover"
 
+[pageSelection.error]
+fullwidth = "Fullwidth or non-English characters detected ({{chars}}). Switch to English input and use halfwidth , and -."
+fullwidthGeneric = "Fullwidth spaces or non-English characters detected. Switch to English input and use halfwidth , and -."
+
 [pageSelection.tooltip]
 description = "Choose which pages to use for the operation. Supports single pages, ranges, formulas, and the all keyword."
 

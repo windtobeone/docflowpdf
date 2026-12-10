@@ -96,15 +96,18 @@ Docker 容器: stirling-pdf-dev-fat (0.0.0.0:18082 -> 8080)
     3. **拖拽边缘自动滚动**：`frontend/src/editor/core/hooks/useDragAutoScroll.ts` 在拖拽经过容器上下 `56px` 边缘热区时通过 `requestAnimationFrame` 平滑滚动 `.tool-picker-scrollable`，并在释放/离开时自动停止。
   - 排序模式下点击工具条目不触发跳转；`en-US/translation.toml` 与 `zh-CN/translation.toml` 同步补充 `toolPanel.recent`、`toolPanel.reorder*`（含 `reorderPinTop`、`reorderExpandGroup`、`reorderCollapseGroup`、`showRecentTools`、`hideRecentTools`）词条。
 
-### 3.5 页码输入中文全角标点容错规范
-针对中文输入法下容易误输全角逗号 `，`、顿号 `、`、全角分号 `；`、全角连接符 `－`/`—`/`～` 及全角数字导致后端 `GeneralUtils.checkPageSelection` 校验失败（400）的问题，前端统一做标准化处理：
-- **公共工具函数（`frontend/src/editor/core/utils/pageSelection.ts`）**：
-  - `normalizePageSelectionPunctuation(input)`：将 `，`、`、`、`；` 映射为 `,`，将 `－`、`—`、`–`、`～`、`~` 映射为 `-`，将 `＋` 映射为 `+`，并将全角数字 `０-９` 转为半角 `0-9`；
-  - `normalizePageSelectionInput(input)`：在标点半角化基础上移除分隔符周围多余空白，作为接口提交前的规范化输出；
-  - `validatePageNumbers(pageNumbers)`：校验前先调用 `normalizePageSelectionInput`，保证全角标点输入时校验与提示一致。
-- **覆盖范围**：
-  - 拆分工具（`SplitSettings.tsx`、`useSplitParameters.ts`、`useSplitOperation.ts`）：输入时自动转换全角标点并在提交 `splitToApiParams` 前再次规范化；
-  - 删除页面（`useRemovePagesOperation.ts`）、裁剪（`useCropOperation.ts`）及批量页码选择（`parseSelection.ts`）同步复用同一标准化函数。
+### 3.5 页码输入严格校验与精确错误提示规范
+取消针对中文全角标点的静默字符映射，改为“原样保留用户输入 + 严格格式校验 + 分场景明确提示”，避免受控组件改写干扰中文输入法（IME）光标及隐式字符转换造成的语义歧义：
+- **禁止静默映射原则**：页码输入框（`SplitSettings.tsx`、`RemovePagesSettings.tsx`、`CropPageSelection.tsx`、`PageSelectionInput.tsx`）原样保存用户输入，请求参数映射（`useSplitOperation.ts`、`useRemovePagesOperation.ts`、`useCropOperation.ts`、`parseSelection.ts`）保持透传。
+- **公共诊断与校验函数（`frontend/src/editor/core/utils/pageSelection.ts`）**：
+  - `findFullwidthPageSelectionChars(input)`：检测输入中是否包含中文全角标点、全角数字或全角空白（如 `，、；－—–～`、`０-９` 等），返回去重后的字符列表；
+  - `inspectPageNumbers(pageNumbers)`：返回结构化诊断 `{ valid, reason?: "empty" | "fullwidth" | "syntax", invalidChars? }`：
+    1. 空白返回 `reason: "empty"`；
+    2. 存在全角/中文标点或全角数字时直接拒绝，返回 `reason: "fullwidth"` 与 `invalidChars`；
+    3. 仅移除半角空白后严格校验正整数、范围（`1-5` / `10-`）、`all` 或 `n` 数学表达式，不合法则返回 `reason: "syntax"`；
+  - `validatePageNumbers(pageNumbers)`：返回 `inspectPageNumbers(pageNumbers).valid`，供 `validateSplitParameters`、`validateRemovePagesParameters`、`validateCropParameters` 统一阻塞非法提交（禁用执行按钮）；
+  - `getPageNumbersError(value, t, syntaxFallback)`：统一生成分场景错误提示文案——检测到 `fullwidth` 时优先点出具体全角字符并提示切换英文半角 `,` 与 `-`，语法错误时提示对应工具的正确格式示例。
+- **国际化词条**：`en-US/translation.toml` 与 `zh-CN/translation.toml` 新增 `pageSelection.error.fullwidth`、`pageSelection.error.fullwidthGeneric` 词条，用于给出精确且可操作的输入指引。
 
 ---
 

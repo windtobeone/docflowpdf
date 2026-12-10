@@ -1,7 +1,7 @@
 import { Stack, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { useTranslation } from "react-i18next";
-import { validatePageNumbers } from "@editor/utils/pageSelection";
+import { getDebouncedPageNumbersError } from "@editor/utils/pageSelection";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
 
 interface CropPageSelectionProps {
@@ -18,14 +18,15 @@ const CropPageSelection = ({
   const { t } = useTranslation();
   const [debouncedValue] = useDebouncedValue(value, 300);
 
-  const trimmed = (debouncedValue ?? "").trim();
-  const error =
-    trimmed.length > 0 && !validatePageNumbers(trimmed)
-      ? t(
-          "crop.pageNumbers.error",
-          "Invalid page selection. Use e.g. 1, 3, 5-8 or all.",
-        )
-      : undefined;
+  const error = getDebouncedPageNumbersError(
+    value,
+    debouncedValue ?? "",
+    t,
+    t(
+      "crop.pageNumbers.error",
+      "Invalid page selection. Use e.g. 1, 3, 5-8 or all.",
+    ),
+  );
 
   return (
     <Stack gap="xs">

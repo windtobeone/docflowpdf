@@ -1,55 +1,136 @@
 import { describe, expect, test } from "vitest";
+import type { TFunction } from "i18next";
 import {
-  normalizePageSelectionInput,
-  normalizePageSelectionPunctuation,
+  findFullwidthPageSelectionChars,
+  getDebouncedPageNumbersError,
+  getPageNumbersError,
+  inspectPageNumbers,
   validatePageNumbers,
 } from "@editor/utils/pageSelection";
-import { parseSelection } from "@editor/utils/bulkselection/parseSelection";
 
-describe("normalizePageSelectionPunctuation", () => {
-  test("converts Chinese fullwidth separators, dashes, plus, and digits to ASCII", () => {
-    expect(normalizePageSelectionPunctuation("1，3，5－8")).toBe("1,3,5-8");
-    expect(normalizePageSelectionPunctuation("１、２；３")).toBe("1,2,3");
-    expect(normalizePageSelectionPunctuation("1～4")).toBe("1-4");
-    expect(normalizePageSelectionPunctuation("2n＋1")).toBe("2n+1");
-    expect(normalizePageSelectionPunctuation("1—3–5")).toBe("1-3-5");
-  });
+const mockT = ((
+  key: string,
+  defaultValueOrOptions?: string | Record<string, unknown>,
+  options?: Record<string, unknown>,
+) => {
+  const defaultValue =
+    typeof defaultValueOrOptions === "string" ? defaultValueOrOptions : key;
+  const vars =
+    typeof defaultValueOrOptions === "object" && defaultValueOrOptions !== null
+      ? defaultValueOrOptions
+      : options;
+  if (!vars) return defaultValue;
+  return defaultValue.replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars[k] ?? ""));
+}) as unknown as TFunction;
 
-  test("preserves spaces while normalizing punctuation", () => {
-    expect(normalizePageSelectionPunctuation("１， ３")).toBe("1, 3");
+describe("findFullwidthPageSelectionChars", () => {
+  test("extracts unique fullwidth and Chinese punctuation characters", () => {
+    expect(findFullwidthPageSelectionChars("1，3，5－8")).toEqual(["，", "－"]);
+    expect(findFullwidthPageSelectionChars("１、２；３～４＋")).toEqual([
+      "１",
+      "、",
+      "２",
+      "；",
+      "３",
+      "～",
+      "４",
+      "＋",
+    ]);
+    expect(findFullwidthPageSelectionChars("1,　3")).toEqual(["\u3000"]);
+    expect(findFullwidthPageSelectionChars("1, 3, 5-8, all, 2n+1")).toEqual([]);
   });
 });
 
-describe("normalizePageSelectionInput", () => {
-  test("normalizes punctuation and strips whitespace", () => {
-    expect(normalizePageSelectionInput(" １， ３， ５－６ ")).toBe("1,3,5-6");
-    expect(normalizePageSelectionInput(" 2n ＋ 1 ")).toBe("2n+1");
-  });
-});
+describe("inspectPageNumbers & validatePageNumbers", () => {
+  test("diagnoses empty, fullwidth, syntax, and valid inputs", () => {
+    expect(inspectPageNumbers("")).toEqual({ valid: false, reason: "empty" });
+    expect(inspectPageNumbers("   ")).toEqual({ valid: false, reason: "empty" });
 
-describe("validatePageNumbers", () => {
-  test("accepts standard and fullwidth Chinese punctuation inputs", () => {
-    expect(validatePageNumbers("all")).toBe(true);
+    expect(inspectPageNumbers("1，3，5－8")).toEqual({
+      valid: false,
+      reason: "fullwidth",
+      invalidChars: ["，", "－"],
+    });
+    expect(inspectPageNumbers("１,2")).toEqual({
+      valid: false,
+      reason: "fullwidth",
+      invalidChars: ["１"],
+    });
+    expect(inspectPageNumbers("1～4")).toEqual({
+      valid: false,
+      reason: "fullwidth",
+      invalidChars: ["～"],
+    });
+
+    expect(inspectPageNumbers("1,")).toEqual({
+      valid: false,
+      reason: "syntax",
+    });
+    expect(inspectPageNumbers(",2")).toEqual({
+      valid: false,
+      reason: "syntax",
+    });
+    expect(inspectPageNumbers("1--3")).toEqual({
+      valid: false,
+      reason: "syntax",
+    });
+    expect(inspectPageNumbers("abc")).toEqual({
+      valid: false,
+      reason: "syntax",
+    });
+
+    expect(inspectPageNumbers("all")).toEqual({ valid: true });
+    expect(inspectPageNumbers("1, 3, 5-8")).toEqual({ valid: true });
+    expect(inspectPageNumbers("10-")).toEqual({ valid: true });
+    expect(inspectPageNumbers("2n+1")).toEqual({ valid: true });
+  });
+
+  test("validatePageNumbers rejects Chinese punctuation strictly", () => {
     expect(validatePageNumbers("1,3,5-8")).toBe(true);
-    expect(validatePageNumbers("1，3，5－8")).toBe(true);
-    expect(validatePageNumbers("１、２；３")).toBe(true);
-    expect(validatePageNumbers("1 ～ 4")).toBe(true);
-    expect(validatePageNumbers("2n＋1")).toBe(true);
-  });
-
-  test("rejects empty, malformed ranges, or invalid tokens", () => {
-    expect(validatePageNumbers("")).toBe(false);
-    expect(validatePageNumbers("   ")).toBe(false);
-    expect(validatePageNumbers("1,")).toBe(false);
-    expect(validatePageNumbers(",2")).toBe(false);
-    expect(validatePageNumbers("1--3")).toBe(false);
-    expect(validatePageNumbers("abc")).toBe(false);
+    expect(validatePageNumbers("1，3，5－8")).toBe(false);
+    expect(validatePageNumbers("１、２；３")).toBe(false);
+    expect(validatePageNumbers("1 ～ 4")).toBe(false);
+    expect(validatePageNumbers("2n＋1")).toBe(false);
   });
 });
 
-describe("parseSelection with fullwidth Chinese punctuation", () => {
-  test("parses pages and ranges typed with Chinese IME characters", () => {
-    expect(parseSelection("１，３－５", 10)).toEqual([1, 3, 4, 5]);
-    expect(parseSelection("2、4；6 ～ 7", 10)).toEqual([2, 4, 6, 7]);
+describe("getPageNumbersError & getDebouncedPageNumbersError", () => {
+  test("reports detected fullwidth characters explicitly", () => {
+    const err = getPageNumbersError("1，3－5", mockT);
+    expect(err).toContain("， －");
+  });
+
+  test("uses generic message when only fullwidth spaces exist", () => {
+    const err = getPageNumbersError("1,\u30003", mockT);
+    expect(err).toContain("Fullwidth spaces");
+  });
+
+  test("supports checkSyntax: false for boolean bulk selection expressions", () => {
+    expect(
+      getPageNumbersError("1-10 & even", mockT, undefined, {
+        checkSyntax: false,
+      }),
+    ).toBeUndefined();
+    expect(
+      getPageNumbersError("1-10 & 2，4", mockT, undefined, {
+        checkSyntax: false,
+      }),
+    ).toContain("，");
+  });
+
+  test("shows fullwidth immediately and debounces transient syntax errors", () => {
+    // Fullwidth punctuation warns immediately even before debounce catches up
+    expect(getDebouncedPageNumbersError("1，", "1", mockT)).toContain("，");
+
+    // Transient trailing comma does not flash while debouncedValue differs
+    expect(getDebouncedPageNumbersError("1,", "1", mockT)).toBeUndefined();
+
+    // Once debouncedValue matches, syntax error is displayed
+    expect(getDebouncedPageNumbersError("1,", "1,", mockT)).toContain(
+      "Invalid page number format",
+    );
+
+    // Clearing input clears error immediately even if debouncedValue is stale
+    expect(getDebouncedPageNumbersError("", "1,", mockT)).toBeUndefined();
   });
 });

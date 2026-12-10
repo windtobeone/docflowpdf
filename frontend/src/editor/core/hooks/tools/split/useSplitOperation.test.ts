@@ -9,6 +9,7 @@ import {
 import {
   SplitParameters,
   defaultParameters,
+  validateSplitParameters,
 } from "@editor/hooks/tools/split/useSplitParameters";
 import { SPLIT_METHODS } from "@editor/constants/splitConstants";
 
@@ -18,20 +19,31 @@ const params = (overrides: Partial<SplitParameters>): SplitParameters => ({
 });
 
 describe("splitToApiParams", () => {
-  test("byPages sends pageNumbers", () => {
+  test("byPages passes raw pageNumbers and validation rejects fullwidth punctuation", () => {
     expect(
       splitToApiParams(
         params({ method: SPLIT_METHODS.BY_PAGES, pages: "2,5" }),
       ),
     ).toEqual({ pageNumbers: "2,5" });
-  });
-
-  test("byPages normalizes fullwidth Chinese punctuation and digits", () => {
     expect(
-      splitToApiParams(
-        params({ method: SPLIT_METHODS.BY_PAGES, pages: "１，３， ５－６" }),
+      validateSplitParameters(
+        params({ method: SPLIT_METHODS.BY_PAGES, pages: "1,3,5-6" }),
       ),
-    ).toEqual({ pageNumbers: "1,3,5-6" });
+    ).toBe(true);
+    expect(
+      validateSplitParameters(
+        params({ method: SPLIT_METHODS.BY_PAGES, pages: "1，3，5－6" }),
+      ),
+    ).toBe(false);
+    expect(
+      validateSplitParameters(
+        params({
+          method: SPLIT_METHODS.BY_SECTIONS,
+          splitMode: "CUSTOM",
+          customPages: "1，2",
+        }),
+      ),
+    ).toBe(false);
   });
 
   test("bySections sends divisions and split mode without custom pages", () => {

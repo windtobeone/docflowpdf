@@ -1,7 +1,8 @@
 import { Stack, TextInput } from "@mantine/core";
+import { useDebouncedValue } from "@mantine/hooks";
 import { useTranslation } from "react-i18next";
 import { RemovePagesParameters } from "@editor/hooks/tools/removePages/useRemovePagesParameters";
-import { validatePageNumbers } from "@editor/utils/pageSelection";
+import { getDebouncedPageNumbersError } from "@editor/utils/pageSelection";
 
 interface RemovePagesSettingsProps {
   parameters: RemovePagesParameters;
@@ -25,9 +26,16 @@ const RemovePagesSettings = ({
   };
   console.log("Current pageNumbers input:", parameters.pageNumbers, disabled);
 
-  // Check if current input is valid
-  const isValid = validatePageNumbers(parameters.pageNumbers || "");
-  const hasValue = (parameters?.pageNumbers?.trim().length ?? 0) > 0;
+  const [debouncedPageNumbers] = useDebouncedValue(
+    parameters.pageNumbers || "",
+    250,
+  );
+
+  const error = getDebouncedPageNumbersError(
+    parameters.pageNumbers || "",
+    debouncedPageNumbers,
+    t,
+  );
 
   return (
     <Stack gap="md">
@@ -41,14 +49,9 @@ const RemovePagesSettings = ({
         )}
         disabled={disabled}
         required
-        error={
-          hasValue && !isValid
-            ? t(
-                "removePages.pageNumbers.error",
-                "Invalid page number format. Use numbers, ranges (1-5), or mathematical expressions (2n+1)",
-              )
-            : undefined
-        }
+        spellCheck={false}
+        autoComplete="off"
+        error={error}
       />
     </Stack>
   );
