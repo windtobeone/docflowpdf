@@ -1,0 +1,126 @@
+# Stirling-PDF 二次开发架构规范（模式 A：前后端联动热开发 + 完整版）
+
+本文档作为本次二次开发落地的架构契约与配置基线，所有 Docker 构建文件、Compose 编排、前端开发代理与本地运行脚本均须与本规范保持 100% 同步。
+
+---
+
+## 1. 总体架构设计（模式 A）
+
+采用 **“后端 Docker 全量容器 + 宿主机前端 Vite 热更新”** 分离架构：
+
+```text
+开发者浏览器
+    │
+    ▼ HTTP (http://<host>:5173)
+宿主机 Vite Dev Server (Node v20, --mode proprietary, HMR 热更新)
+    │
+    ├── 静态资源 / React SPA 热模块替换 (frontend/src/**)
+    │
+    └── 反向代理 (/api, /oauth2, /saml2, /login/oauth2, /login/saml2, /swagger-ui, /v1/api-docs)
+            │  BACKEND_URL=http://localhost:18082
+            ▼
+Docker 容器: stirling-pdf-dev-fat (0.0.0.0:18082 -> 8080)
+    ├── Spring Boot 后端服务 (port 8080, STIRLING_FLAVOR=proprietary, -PbuildWithFrontend=false)
+    ├── 核心 PDF 引擎: Apache PDFBox, JPDFium, ONNX Runtime (ffdetr.onnx)
+    ├── 系统级二进制工具 (stirling-pdf-base:1.2.0):
+    │     Ghostscript, QPDF, OCRmyPDF, Tesseract OCR, Poppler, unpaper, pngquant, 完整字体集
+    └── 内置 Python AI Engine (127.0.0.1:5001, /opt/stirling-engine, Python 3.13 + uvicorn)
+```
+
+### 设计原则
+1. **前端秒级热更新**：宿主机直接运行 Vite (`5173`)，修改 `frontend/src/**` 即时生效，无需重编 Docker 镜像。
+2. **完整版（Fat）后端能力不打折**：后端容器基于官方 `stirling-pdf-base:1.2.0` 与 `engine-build`，完整包含 OCRmyPDF、Tesseract、Ghostscript、QPDF、FFDetr 表单检测模型及 Python 3.13 AI Engine。
+3. **加速后端二次开发重编**：后端专用 Dockerfile（`docker/backend/Dockerfile.fat`）采用 `-PbuildWithFrontend=false` 与 BuildKit Gradle 缓存挂载，避免后端每次重编重复安装 Node 与打包前端静态产物。
+
+---
+
+## 2. 端口与资源规划
+
+宿主机已有容器/进程占用端口：`8080`（`netops-bastion`）、`8088`、`8443`、`18080`、`18081`、`18443`。本项目严格避开上述端口：
+
+| 组件 | 监听地址 | 映射关系 | 说明 |
+| :--- | :--- | :--- | :--- |
+| 前端 Vite Dev Server | `0.0.0.0:5173` | 宿主机直接监听 | 开发者浏览器访问入口，支持 HMR |
+| 后端 Spring Boot 容器 | `0.0.0.0:18082` | 宿主机 `18082` -> 容器 `8080` | 供 Vite 代理及 API/Swagger 直连调试 |
+| Python AI Engine | 容器内 `127.0.0.1:5001` | 仅容器内部回环访问 | `aiEngine.enabled=true` 时由启动脚本拉起 |
+
+---
+
+## 3. 前后端代理与 API 契约
+
+### 3.1 Vite 开发代理契约（`frontend/vite.config.ts`）
+通过环境变量 `BACKEND_URL=http://localhost:18082` 驱动 `vite.config.ts` 中的 `backendProxyConfig`：
+- 代理前缀：`/api`、`/oauth2`、`/saml2`、`/login/oauth2`、`/login/saml2`、`/swagger-ui`、`/v1/api-docs`
+- 代理选项：`changeOrigin: true`、`secure: false`、`xfwd: true`
+- 运行模式：`--mode proprietary`（对应后端 `STIRLING_FLAVOR=proprietary` 与 `DISABLE_ADDITIONAL_FEATURES=false`）
+
+### 3.2 核心健康检查与功能验证接口
+| 方法 | 路径 | 代理后路径 | 预期契约 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/info/status` | `http://localhost:5173/api/v1/info/status` | HTTP `200`，JSON 包含 `"status": "UP"` 与 `"version"` |
+| `GET` | `/api/v1/info/health` | `http://localhost:5173/api/v1/info/health` | HTTP `200`，JSON 包含 `"status": "UP"` |
+| `GET` | `/api/v1/config/app-config` | `http://localhost:5173/api/v1/config/app-config` | HTTP `200`，返回后端运行配置与功能开关 |
+| `GET` | `/v1/api-docs` | `http://localhost:5173/v1/api-docs` | HTTP `200`，返回 OpenAPI 3 JSON 契约 |
+| `POST` | `/api/v1/general/merge-pdfs` | `http://localhost:5173/api/v1/general/merge-pdfs` | `multipart/form-data`（`fileInput` 多文件），返回 HTTP `200` 及合法合并后 PDF 二进制流 |
+
+---
+
+## 4. 完整版后端构建与 Compose 规范
+
+### 4.1 后端 Fat Dockerfile（`docker/backend/Dockerfile.fat`）
+- **Stage 1 (`app-build`)**：`gradle:9.9.2-jdk25`，下载并校验 `ffdetr.onnx`，使用 `--mount=type=cache,id=stirling-pdf-gradle-cache,target=/home/gradle/.gradle,sharing=locked` 执行：
+  ```bash
+  gradle clean build \
+    -PbuildWithFrontend=false \
+    -PjpdfiumPlatforms="$JPDFIUM_PLATFORM" \
+    -PbundleOnnxRuntime=true \
+    -x spotlessApply -x spotlessCheck -x test -x sonarqube \
+    --no-daemon
+  ```
+- **Stage 2 (`jar-extract`)**：`eclipse-temurin:25-jre-noble` 解包 Spring Boot 分层并执行 `scripts/slim-onnxruntime.sh`。
+- **Stage 2b (`engine-build`)**：`python:3.15-slim-bookworm` + `uv:0.13.7` 安装 Python 3.13 托管环境及 `engine/` 依赖至 `/opt/stirling-engine`。
+- **Stage 3 (Runtime)**：基于 `stirlingtools/stirling-pdf-base:1.2.0`，注入应用分层、`/scripts/`、`/opt/stirling-engine`、`/opt/stirling/preinstalled-models/`、字体文件，并配置 `FAT_DOCKER=true`、`STIRLING_ENGINE_HOME=/opt/stirling-engine`、`STIRLING_ENGINE_PORT=5001`。
+
+### 4.2 Compose 编排（`docker/compose/docker-compose.dev-fat.yml`）
+- 服务名：`stirling-pdf-backend`；容器名：`stirling-pdf-dev-fat`
+- 端口映射：`"18082:8080"`
+- 核心环境变量：
+  - `FAT_DOCKER: "true"`
+  - `DISABLE_ADDITIONAL_FEATURES: "false"`
+  - `SECURITY_ENABLELOGIN: "false"`（本地二次开发默认免登录直调）
+  - `SYSTEM_DEFAULTLOCALE: "en-US"`
+  - `SYSTEM_MAXFILESIZE: "200"`
+  - `METRICS_ENABLED: "true"`
+- 持久化目录（均位于根目录 `/stirling/` 下，已被 `.gitignore` 忽略，不污染 Git）：
+  - `../../stirling/dev-fat/data:/usr/share/tessdata:rw`
+  - `../../stirling/dev-fat/config:/configs:rw`
+  - `../../stirling/dev-fat/logs:/logs:rw`
+  - `../../stirling/dev-fat/customFiles:/customFiles:rw`
+  - `../../stirling/dev-fat/pipeline:/pipeline:rw`
+
+---
+
+## 5. 宿主机前端开发环境与日常启动命令
+
+1. 安装依赖与初始化本地环境变量（在 `frontend/` 目录）：
+   ```bash
+   npm install
+   npx tsx scripts/setup-env.mts
+   node scripts/generate-og-metadata.mjs
+   ```
+2. 启动/重建完整版后端容器（项目根目录）：
+   ```bash
+   docker compose -f docker/compose/docker-compose.dev-fat.yml up -d --build
+   ```
+3. 启动前端 Vite 热开发服务（在 `frontend/` 目录）：
+   ```bash
+   BACKEND_URL=http://localhost:18082 npx vite --mode proprietary --port 5173
+   ```
+4. 辅助脚本：`scripts/dev-mode-a.sh` 提供一键启动后端容器、等待健康检查、后台/前台启动 Vite dev server 的统一入口。
+
+---
+
+## 6. 版本管控约束
+
+- 仅允许本地语义化 `git commit` 记录架构文档、Dockerfile、Compose 与开发脚本变更；
+- 严禁执行 `git push` 或任何远程推送操作。

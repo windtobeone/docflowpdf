@@ -1,0 +1,48 @@
+services:
+  stirling-pdf-backend:
+    build:
+      context: ../..
+      dockerfile: docker/backend/Dockerfile.fat
+      args:
+        STIRLING_FLAVOR: proprietary
+        VERSION_TAG: dev-fat
+    image: stirling-pdf-backend-fat:dev
+    container_name: stirling-pdf-dev-fat
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 6G
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080$${SYSTEM_ROOTURIPATH:-''}/api/v1/info/status | grep -q 'UP'"]
+      interval: 5s
+      timeout: 10s
+      retries: 24
+      start_period: 60s
+    ports:
+      - "18082:8080"
+    volumes:
+      - ../../stirling/dev-fat/data:/usr/share/tessdata:rw
+      - ../../stirling/dev-fat/config:/configs:rw
+      - ../../stirling/dev-fat/logs:/logs:rw
+      - ../../stirling/dev-fat/customFiles:/customFiles:rw
+      - ../../stirling/dev-fat/pipeline:/pipeline:rw
+    environment:
+      FAT_DOCKER: "true"
+      DISABLE_ADDITIONAL_FEATURES: "false"
+      SECURITY_ENABLELOGIN: "false"
+      SYSTEM_DEFAULTLOCALE: en-US
+      UI_APPNAME: Stirling-PDF Dev
+      UI_HOMEDESCRIPTION: Mode A Hot-Reload Dev Backend (Full Fat)
+      UI_APPNAMENAVBAR: Stirling-PDF Dev Fat
+      SYSTEM_MAXFILESIZE: "200"
+      METRICS_ENABLED: "true"
+      SYSTEM_GOOGLEVISIBILITY: "false"
+      SHOW_SURVEY: "false"
+    networks:
+      - stirling-dev-network
+
+networks:
+  stirling-dev-network:
+    driver: bridge
+
