@@ -370,7 +370,7 @@ const ToolPicker = ({
               {!reorderMode && showRecentTools && recentToolItems.length > 0 && (
                 <Box w="100%" data-testid="tool-picker-recent">
                   <SubcategoryHeader
-                    label={t("toolPanel.fullscreen.recent", "Recent")}
+                    label={`${t("toolPanel.fullscreen.recent", "Recent")} (${recentToolItems.length})`}
                     leftSlot={
                       <button
                         type="button"
@@ -391,9 +391,6 @@ const ToolPicker = ({
                           }
                           size="0.85rem"
                         />
-                        <span className="tool-reorder-count">
-                          ({recentToolItems.length})
-                        </span>
                       </button>
                     }
                     rightSlot={
@@ -462,7 +459,7 @@ const ToolPicker = ({
                           {...dragHandlers}
                         >
                           <SubcategoryHeader
-                            label={label}
+                            label={`${label} (${sc.tools.length})`}
                             leftSlot={
                               <>
                                 <span className="tool-reorder-grip" aria-hidden>
@@ -499,9 +496,6 @@ const ToolPicker = ({
                                     size="0.85rem"
                                   />
                                 </button>
-                                <span className="tool-reorder-count">
-                                  ({sc.tools.length})
-                                </span>
                               </>
                             }
                             rightSlot={
