@@ -54,7 +54,7 @@ describe("brand configuration", () => {
     const { result: defaultRes } = renderHook(() => useBrandName(), {
       wrapper: wrapperWithDefault,
     });
-    expect(defaultRes.current).toBe("DocFlow 文档流");
+    expect(defaultRes.current).toBe("DocFlow");
 
     const { result: customRes } = renderHook(() => useBrandName(), {
       wrapper: wrapperWithCustom,

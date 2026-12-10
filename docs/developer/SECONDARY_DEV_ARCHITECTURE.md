@@ -118,15 +118,15 @@ Docker 容器: stirling-pdf-dev-fat (0.0.0.0:18082 -> 8080)
 - **隐藏左侧栏置灰“处理器”入口（`QuickNavRailHost.tsx`）**：
   - 当 `!inPortal && !host?.portalAccess && !signInForProcessor`（即 `noProcessorAccess === true`）时，不再渲染置灰的 `processor` 按钮及其“向管理员请求处理器访问权限”提示，直接从 `surfaces` 数组中省略；仅当会话拥有 `portalAccess`（或处于未连后端的引导登录态）时才展示。
 
-### 3.7 品牌定制（DocFlow 文档流）与蓝紫色系主题工程化规范
+### 3.7 品牌定制（DocFlow）与蓝紫色系主题工程化规范
 将前端分散硬编码的 `Stirling` / `Stirling PDF` 品牌名称、Logo 资产及红褐色强调色收口为工程化可配置体系：
 - **单一品牌配置源（`frontend/src/editor/core/config/brand.ts`）**：
-  - 统一定义 `DEFAULT_BRAND_NAME = "DocFlow 文档流"`、`DEFAULT_BRAND_SHORT_NAME = "DocFlow"`、`DEFAULT_BRAND_DESCRIPTION`、`resolveBrandName(appNameNavbar)` 与 `useBrandName()`；
-  - 优先级规则：若后端 `config.appNameNavbar`（来自 `settings.yml` 的 `ui.appNameNavbar`）有非空值则优先采用，未配置时回退 `DEFAULT_BRAND_NAME`；
+  - 统一定义 `DEFAULT_BRAND_NAME = "DocFlow"`、`DEFAULT_BRAND_SHORT_NAME = "DocFlow"`、`DEFAULT_BRAND_DESCRIPTION`、`resolveBrandName(appNameNavbar)` 与 `useBrandName()`；
+  - 优先级规则：若后端 `config.appNameNavbar`（来自 `settings.yml` 或 Compose 环境变量 `UI_APPNAMENAVBAR`）有非空值则优先采用，未配置时回退 `DEFAULT_BRAND_NAME`；
   - 统一接入 `HomePage.tsx`（标签页标题）、`useDocumentMeta.ts`（`og:site_name`）、`useManifestUrl.ts`（PWA manifest 名称）、`QuickNavBrand.tsx`、`BrandMark.tsx`、`Logo.tsx`、`Wordmark.tsx`、`index.html`、`manifest.json` 及登录/移动端页面文案。
 - **Scheme B 纯图形主图标与静态资产流水线**：
   - 基于源设计 `Untitled.svg` 的 `#3a3066`（深靛紫边框/折角）与 `#7fc8ff`（天蓝纸面）配色，去除内部易糊文字与偏置阴影，居中重绘为无字体依赖的纯图形文档流矢量 SVG（内部为白色圆角流线与方向符号）；
-  - 替换 `stirling-mark.svg`、`stirling-mark-thinking.svg`、`modern-logo/` 全部 SVG/PNG/ICO 与 `frontend/public/` 图标，并解耦 `BrandMark.css` 中专用于旧版双平行四边形的仿射变换矩阵，改用通用悬停微缩过渡；
+  - 替换 `stirling-mark.svg`、`modern-logo/` 全部 SVG/PNG/ICO 与 `frontend/public/` 图标，并解耦 `BrandMark.css` 中专用于旧版双平行四边形的仿射变换矩阵，改用通用悬停微缩过渡；
   - `Logo.tsx` 与 `Wordmark.tsx` 的文字徽标改为读取 `useBrandName()` 动态渲染系统字体文本，天然适配浅色/深色主题并与 `ui.appNameNavbar` 实时联动。
 - **蓝紫色系主强调色与品牌色系统一（`primitives.css`、`colors.css`、`ui/accents.css`、`styles/theme.css`）**：
   - 将 `--c-primary`、`--c-primary-hover`、`--c-accent-text`、`--c-brand`、`--c-brand-hover`、`--c-brand-mark`、`--c-brand-mark-soft`、`--text-brand-accent`、`.sui-acc-brand` 以及工具栏/高亮色由原先的红褐色/纯亮蓝调整为呼应图标配色的蓝紫色系（Light 模式以 `#4f46e5` / `#3a3066` 为主，Dark 模式以 `#818cf8` / `#6366f1` 为主，保障浅/深色背景对比度）。
@@ -157,6 +157,7 @@ Docker 容器: stirling-pdf-dev-fat (0.0.0.0:18082 -> 8080)
   - `DISABLE_ADDITIONAL_FEATURES: "false"`
   - `SECURITY_ENABLELOGIN: "false"`（本地二次开发默认免登录直调）
   - `SYSTEM_DEFAULTLOCALE: "zh-CN"`（首次打开默认简体中文）
+  - `UI_APPNAME: "DocFlow"`、`UI_HOMEDESCRIPTION: "DocFlow — 私有部署、安全高效的 PDF 文档处理工作台"`、`UI_APPNAMENAVBAR: "DocFlow"`
   - `SYSTEM_MAXFILESIZE: "200"`
   - `METRICS_ENABLED: "true"`
 - 持久化目录（均位于根目录 `/stirling/` 下，已被 `.gitignore` 忽略，不污染 Git）：

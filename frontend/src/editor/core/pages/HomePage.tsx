@@ -548,7 +548,7 @@ export default function HomePage() {
     : undefined;
   const defaultDescription = t(
     "app.description",
-    "DocFlow 文档流 — 私有部署、安全高效的 PDF 文档处理工作台。",
+    "DocFlow — 私有部署、安全高效的 PDF 文档处理工作台。",
   );
   const metaTitle = seoOverride
     ? `${seoOverride.title} - ${appName}`
