@@ -223,6 +223,47 @@ describe("useToolSections merges recommended tools into all subcategories", () =
     );
     expect(generalGroup?.tools.map((t) => t.id)).toEqual(["merge", "split"]);
   });
+
+  it("hides DEVELOPER_TOOLS tools from sections and searchGroups", () => {
+    const filtered = [
+      {
+        item: [
+          "showJS" as ToolId,
+          makeToolEntry({
+            categoryId: ToolCategoryId.ADVANCED_TOOLS,
+            subcategoryId: SubcategoryId.DEVELOPER_TOOLS,
+          }),
+        ] as [ToolId, ToolRegistryEntry],
+      },
+      {
+        item: [
+          "devApi" as ToolId,
+          makeToolEntry({
+            categoryId: ToolCategoryId.ADVANCED_TOOLS,
+            subcategoryId: SubcategoryId.DEVELOPER_TOOLS,
+          }),
+        ] as [ToolId, ToolRegistryEntry],
+      },
+      {
+        item: [
+          "split" as ToolId,
+          makeToolEntry({
+            categoryId: ToolCategoryId.STANDARD_TOOLS,
+            subcategoryId: SubcategoryId.GENERAL,
+          }),
+        ] as [ToolId, ToolRegistryEntry],
+      },
+    ];
+
+    const { result } = renderHook(() => useToolSections(filtered, "api"));
+    const allSection = result.current.sections.find((s) => s.key === "all");
+    expect(
+      allSection?.subcategories.map((sc) => sc.subcategoryId),
+    ).toEqual([SubcategoryId.GENERAL]);
+    expect(
+      result.current.searchGroups.map((sc) => sc.subcategoryId),
+    ).toEqual([SubcategoryId.GENERAL]);
+  });
 });
 
 describe("computeEdgeScrollDelta", () => {

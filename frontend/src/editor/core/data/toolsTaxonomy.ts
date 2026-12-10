@@ -100,6 +100,11 @@ export const SUBCATEGORY_ORDER: SubcategoryId[] = [
   SubcategoryId.DEVELOPER_TOOLS,
 ];
 
+/** Subcategories intentionally hidden from user-facing tool pickers and search. */
+export const HIDDEN_SUBCATEGORIES: ReadonlySet<SubcategoryId> = new Set([
+  SubcategoryId.DEVELOPER_TOOLS,
+]);
+
 export const SUBCATEGORY_COLOR_MAP: Record<SubcategoryId, string> = {
   [SubcategoryId.AI]: "var(--category-color-automation)", // Pink
   [SubcategoryId.SIGNING]: "var(--category-color-signing)", // Green

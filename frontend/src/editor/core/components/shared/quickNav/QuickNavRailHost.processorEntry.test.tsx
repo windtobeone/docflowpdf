@@ -86,11 +86,12 @@ it("asks to sign in rather than for an admin when no server is connected", () =>
   expect(screen.getByLabelText("Current path")).toHaveTextContent("/");
 });
 
-it("points a connected account without access at an admin", () => {
+it("hides the Processor entry when connected without portal access", () => {
   setup(false);
 
-  expect(processor()).toBeDisabled();
-  expect(processor()).toHaveAttribute("title", "quickNav.noProcessorAccess");
+  expect(
+    screen.queryByRole("button", { name: "quickNav.processor" }),
+  ).not.toBeInTheDocument();
 });
 
 it("goes to the Processor with access", () => {

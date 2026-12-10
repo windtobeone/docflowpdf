@@ -169,7 +169,7 @@ export function QuickNavRailHost() {
   const surfaces: QuickNavEntry[] = [
     reader,
     editor,
-    ...(HAS_PORTAL && !localOnly ? [processor] : []),
+    ...(HAS_PORTAL && !localOnly && !noProcessorAccess ? [processor] : []),
   ];
 
   const signEntry: QuickNavEntry = {

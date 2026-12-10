@@ -109,6 +109,15 @@ Docker 容器: stirling-pdf-dev-fat (0.0.0.0:18082 -> 8080)
   - `getPageNumbersError(value, t, syntaxFallback)`：统一生成分场景错误提示文案——检测到 `fullwidth` 时优先点出具体全角字符并提示切换英文半角 `,` 与 `-`，语法错误时提示对应工具的正确格式示例。
 - **国际化词条**：`en-US/translation.toml` 与 `zh-CN/translation.toml` 新增 `pageSelection.error.fullwidth`、`pageSelection.error.fullwidthGeneric` 词条，用于给出精确且可操作的输入指引。
 
+### 3.6 工具列表“开发者工具”分组与无权限“处理器”入口隐藏规范
+为简化面向终端用户的界面并移除本地无权限/外部文档链接入口，隐藏“开发者工具”工具分组及左侧栏置灰的“处理器”入口：
+- **隐藏“开发者工具”分组（`toolsTaxonomy.ts`、`useToolManagement.tsx`、`useToolSections.ts`）**：
+  - 在 `frontend/src/editor/core/data/toolsTaxonomy.ts` 定义 `HIDDEN_SUBCATEGORIES = new Set<SubcategoryId>([SubcategoryId.DEVELOPER_TOOLS])`；
+  - `useToolManagement.tsx` 构建对外暴露的 `toolRegistry` 时跳过命中 `HIDDEN_SUBCATEGORIES` 的工具条目（覆盖 `showJS`、`devApi`、`devFolderScanning`、`devSsoGuide`、`devAirgapped` 全组 5 项），使侧栏工具列表、全屏工具面板、搜索结果与快捷键配置同步隐藏该分组，同时保留底层 `allTools` 类型完整；
+  - `useToolSections.ts` 在聚合 `groupedTools` 与 `searchGroups` 时同样过滤 `HIDDEN_SUBCATEGORIES`，确保独立调用方亦不渲染该分组。
+- **隐藏左侧栏置灰“处理器”入口（`QuickNavRailHost.tsx`）**：
+  - 当 `!inPortal && !host?.portalAccess && !signInForProcessor`（即 `noProcessorAccess === true`）时，不再渲染置灰的 `processor` 按钮及其“向管理员请求处理器访问权限”提示，直接从 `surfaces` 数组中省略；仅当会话拥有 `portalAccess`（或处于未连后端的引导登录态）时才展示。
+
 ---
 
 ## 4. 完整版后端构建与 Compose 规范

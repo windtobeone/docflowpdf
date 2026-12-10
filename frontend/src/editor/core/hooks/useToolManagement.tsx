@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo } from "react";
 import { useToolRegistry } from "@editor/contexts/ToolRegistryContext";
 import { usePreferences } from "@editor/contexts/PreferencesContext";
 import {
+  HIDDEN_SUBCATEGORIES,
   getAllEndpoints,
   isComingSoonTool,
   type ToolRegistryEntry,
@@ -163,6 +164,9 @@ export const useToolManagement = (): ToolManagementResult => {
     (Object.keys(baseRegistry) as ToolId[]).forEach((toolKey) => {
       const baseTool = baseRegistry[toolKey];
       if (!baseTool) return;
+      if (HIDDEN_SUBCATEGORIES.has(baseTool.subcategoryId)) {
+        return;
+      }
       const availabilityInfo = toolAvailability[toolKey];
       const isAvailable = availabilityInfo
         ? availabilityInfo.available !== false

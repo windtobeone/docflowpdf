@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import {
+  HIDDEN_SUBCATEGORIES,
   SubcategoryId,
   ToolCategoryId,
   ToolRegistryEntry,
@@ -62,6 +63,7 @@ export function useToolSections(
 
     const grouped = {} as GroupedTools;
     filteredTools.forEach(({ item: [id, tool] }) => {
+      if (HIDDEN_SUBCATEGORIES.has(tool.subcategoryId)) return;
       const categoryId = tool.categoryId;
       const subcategoryId = tool.subcategoryId;
       if (!grouped[categoryId]) grouped[categoryId] = {} as SubcategoryIdMap;
@@ -159,6 +161,7 @@ export function useToolSections(
     const subMap = {} as SubcategoryIdMap;
     const seen = new Set<ToolId>();
     filteredTools.forEach(({ item: [id, tool] }) => {
+      if (HIDDEN_SUBCATEGORIES.has(tool.subcategoryId)) return;
       const toolId = id;
       if (seen.has(toolId)) return;
       seen.add(toolId);
