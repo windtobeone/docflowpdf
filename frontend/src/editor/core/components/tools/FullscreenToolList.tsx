@@ -17,6 +17,7 @@ import "@editor/components/tools/ToolPanel.css";
 import DetailedToolItem from "@editor/components/tools/fullscreen/DetailedToolItem";
 import CompactToolItem from "@editor/components/tools/fullscreen/CompactToolItem";
 import { useFavoriteToolItems } from "@editor/hooks/tools/useFavoriteToolItems";
+import { buildRecentToolItems } from "@editor/utils/toolOrdering";
 
 interface FullscreenToolListProps {
   filteredTools: Array<{
@@ -39,7 +40,7 @@ const FullscreenToolList = ({
   onSelect,
 }: FullscreenToolListProps) => {
   const { t } = useTranslation();
-  const { toolRegistry, favoriteTools } = useToolWorkflow();
+  const { toolRegistry, favoriteTools, recentTools } = useToolWorkflow();
 
   const { sections, searchGroups } = useToolSections(
     filteredTools,
@@ -50,6 +51,10 @@ const FullscreenToolList = ({
     typeof document !== "undefined" ? document.body : undefined;
 
   const favoriteToolItems = useFavoriteToolItems(favoriteTools, toolRegistry);
+  const recentToolItems = useMemo(
+    () => buildRecentToolItems(recentTools, toolRegistry, favoriteTools),
+    [recentTools, toolRegistry, favoriteTools],
+  );
 
   const quickSection = useMemo(
     () => sections.find((section) => section.key === "quick"),
@@ -65,10 +70,12 @@ const FullscreenToolList = ({
     return items;
   }, [quickSection]);
 
-  // Show recommended/favorites section only when not searching
+  // Show recent/recommended/favorites section only when not searching
   const showRecentFavorites =
     searchQuery.trim().length === 0 &&
-    (recommendedItems.length > 0 || favoriteToolItems.length > 0);
+    (recommendedItems.length > 0 ||
+      favoriteToolItems.length > 0 ||
+      recentToolItems.length > 0);
 
   const subcategoryGroups = useMemo(() => {
     if (searchQuery.trim().length > 0) {
@@ -177,6 +184,48 @@ const FullscreenToolList = ({
               ) : (
                 <div className="tool-panel__fullscreen-list">
                   {favoriteToolItems.map(
+                    (item) => item && renderToolItem(item.id, item.tool),
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
+          {recentToolItems.length > 0 && (
+            <section
+              className="tool-panel__fullscreen-group tool-panel__fullscreen-group--special"
+              style={{
+                borderColor: "var(--c-border-subtle)",
+              }}
+            >
+              <header className="tool-panel__fullscreen-section-header">
+                <div className="tool-panel__fullscreen-section-title">
+                  <span
+                    className="tool-panel__fullscreen-section-icon"
+                    style={{
+                      color: "var(--c-text-muted)",
+                    }}
+                    aria-hidden
+                  >
+                    <Icon name="clock" />
+                  </span>
+                  <Text size="sm" fw={600} tt="uppercase" lts={0.5} c="dimmed">
+                    {t("toolPanel.fullscreen.recent", "Recent")}
+                  </Text>
+                </div>
+                <Badge size="sm" variant="default">
+                  {recentToolItems.length}
+                </Badge>
+              </header>
+              {showDescriptions ? (
+                <div className="tool-panel__fullscreen-grid tool-panel__fullscreen-grid--detailed">
+                  {recentToolItems.map(
+                    (item) => item && renderToolItem(item.id, item.tool),
+                  )}
+                </div>
+              ) : (
+                <div className="tool-panel__fullscreen-list">
+                  {recentToolItems.map(
                     (item) => item && renderToolItem(item.id, item.tool),
                   )}
                 </div>

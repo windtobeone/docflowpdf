@@ -1,11 +1,15 @@
 import { useMemo } from "react";
 
 import {
-  SUBCATEGORY_ORDER,
   SubcategoryId,
   ToolCategoryId,
   ToolRegistryEntry,
 } from "@editor/data/toolsTaxonomy";
+import { useOptionalToolWorkflowData } from "@editor/contexts/ToolWorkflowContext";
+import {
+  mergeSubcategoryOrder,
+  sortToolsInSubcategory,
+} from "@editor/utils/toolOrdering";
 import { useTranslation } from "react-i18next";
 import { ToolId } from "@editor/types/toolId";
 
@@ -44,6 +48,12 @@ export function useToolSections(
   searchQuery?: string,
 ) {
   const { t } = useTranslation();
+  const workflowData = useOptionalToolWorkflowData();
+  const effectiveSubcategoryOrder = useMemo(
+    () => mergeSubcategoryOrder(workflowData?.subcategoryOrder ?? []),
+    [workflowData?.subcategoryOrder],
+  );
+  const toolOrderBySubcategory = workflowData?.toolOrderBySubcategory;
 
   const groupedTools = useMemo(() => {
     if (!filteredTools || !Array.isArray(filteredTools)) {
@@ -64,7 +74,7 @@ export function useToolSections(
 
   const sections: ToolSection[] = useMemo(() => {
     const getOrderIndex = (id: SubcategoryId) => {
-      const idx = SUBCATEGORY_ORDER.indexOf(id);
+      const idx = effectiveSubcategoryOrder.indexOf(id);
       return idx === -1 ? Number.MAX_SAFE_INTEGER : idx;
     };
 
@@ -102,7 +112,7 @@ export function useToolSections(
       }
     });
 
-    const sortSubs = (obj: SubcategoryIdMap) =>
+    const sortSubs = (obj: SubcategoryIdMap, applyToolOrder: boolean) =>
       Object.entries(obj)
         .sort(([a], [b]) => {
           const aId = a as SubcategoryId;
@@ -114,26 +124,34 @@ export function useToolSections(
         })
         .map(
           ([subcategoryId, tools]) =>
-            ({ subcategoryId, tools }) as SubcategoryGroup,
+            ({
+              subcategoryId,
+              tools: applyToolOrder
+                ? sortToolsInSubcategory(
+                    tools,
+                    toolOrderBySubcategory?.[subcategoryId as SubcategoryId],
+                  )
+                : tools,
+            }) as SubcategoryGroup,
         );
 
     const built: ToolSection[] = [
       {
         key: "quick",
         title: t("toolPicker.quickAccess", "QUICK ACCESS"),
-        subcategories: sortSubs(quick),
+        subcategories: sortSubs(quick, false),
       },
       {
         key: "all",
         title: t("toolPicker.allTools", "ALL TOOLS"),
-        subcategories: sortSubs(all),
+        subcategories: sortSubs(all, true),
       },
     ];
 
     return built.filter((section) =>
       section.subcategories.some((sc) => sc.tools.length > 0),
     );
-  }, [groupedTools]);
+  }, [groupedTools, effectiveSubcategoryOrder, toolOrderBySubcategory, t]);
 
   const searchGroups: SubcategoryGroup[] = useMemo(() => {
     if (!filteredTools || !Array.isArray(filteredTools)) {

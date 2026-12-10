@@ -17,7 +17,11 @@ import {
   useToolManagement,
   type ToolAvailabilityMap,
 } from "@editor/hooks/useToolManagement";
-import { ToolRegistryEntry, ToolRegistry } from "@editor/data/toolsTaxonomy";
+import {
+  SubcategoryId,
+  ToolRegistryEntry,
+  ToolRegistry,
+} from "@editor/data/toolsTaxonomy";
 import {
   useNavigationActions,
   useNavigationState,
@@ -32,7 +36,10 @@ import { useNavigationUrlSync } from "@editor/hooks/useUrlSync";
 import { isAuthRoute } from "@editor/constants/routes";
 import { EDITOR_BASENAME } from "@editor/routes/editorBasename";
 import { filterToolRegistryByQuery } from "@editor/utils/toolSearch";
-import { useToolHistory } from "@editor/hooks/tools/useUserToolActivity";
+import {
+  type ToolOrderBySubcategory,
+  useToolHistory,
+} from "@editor/hooks/tools/useUserToolActivity";
 import { markReaderModeFromPreference } from "@editor/utils/pendingReaderMode";
 import {
   ToolWorkflowState,
@@ -107,9 +114,27 @@ interface ToolWorkflowContextValue extends ToolWorkflowState {
     matchedText?: string;
   }>; // Filtered by search
 
-  // Tool History
+  // Tool History & Custom Ordering
+  recentTools: ToolId[];
   favoriteTools: ToolId[];
+  subcategoryOrder: SubcategoryId[];
+  toolOrderBySubcategory: ToolOrderBySubcategory;
+  hasCustomOrdering: boolean;
+  recordRecentTool: (toolId: ToolId) => void;
   toggleFavorite: (toolId: ToolId) => void;
+  reorderFavoriteTools: (fromIndex: number, toIndex: number) => void;
+  reorderSubcategory: (
+    currentSubcategories: readonly SubcategoryId[],
+    fromIndex: number,
+    toIndex: number,
+  ) => void;
+  reorderToolInSubcategory: (
+    subcategoryId: SubcategoryId,
+    currentToolIds: readonly ToolId[],
+    fromIndex: number,
+    toIndex: number,
+  ) => void;
+  resetToolOrdering: () => void;
   isFavorite: (toolId: ToolId) => boolean;
 
   customWorkbenchViews: CustomWorkbenchViewInstance[];
@@ -146,7 +171,21 @@ if (!existingContext) {
 export interface ToolWorkflowActionsValue {
   selectTool: (toolId: ToolId | null) => void;
   clearToolSelection: () => void;
+  recordRecentTool: (toolId: ToolId) => void;
   toggleFavorite: (toolId: ToolId) => void;
+  reorderFavoriteTools: (fromIndex: number, toIndex: number) => void;
+  reorderSubcategory: (
+    currentSubcategories: readonly SubcategoryId[],
+    fromIndex: number,
+    toIndex: number,
+  ) => void;
+  reorderToolInSubcategory: (
+    subcategoryId: SubcategoryId,
+    currentToolIds: readonly ToolId[],
+    fromIndex: number,
+    toIndex: number,
+  ) => void;
+  resetToolOrdering: () => void;
   handleToolSelect: (toolId: ToolId) => void;
   handleToolSelectForced: (toolId: ToolId) => void;
   handleBackToTools: () => void;
@@ -166,7 +205,11 @@ export interface ToolWorkflowActionsValue {
 export interface ToolWorkflowDataValue {
   toolAvailability: ToolAvailabilityMap;
   toolRegistry: Partial<ToolRegistry>;
+  recentTools: ToolId[];
   favoriteTools: ToolId[];
+  subcategoryOrder: SubcategoryId[];
+  toolOrderBySubcategory: ToolOrderBySubcategory;
+  hasCustomOrdering: boolean;
   getSelectedTool: (toolId: ToolId | null) => ToolRegistryEntry | null;
   isFavorite: (toolId: ToolId) => boolean;
 }
@@ -236,8 +279,21 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
     useToolManagement();
   const { allTools } = useToolRegistry();
 
-  // Tool history hook
-  const { favoriteTools, toggleFavorite, isFavorite } = useToolHistory();
+  // Tool history & custom ordering hook
+  const {
+    recentTools,
+    favoriteTools,
+    subcategoryOrder,
+    toolOrderBySubcategory,
+    hasCustomOrdering,
+    recordRecentTool,
+    toggleFavorite,
+    reorderFavoriteTools,
+    reorderSubcategory,
+    reorderToolInSubcategory,
+    resetToolOrdering,
+    isFavorite,
+  } = useToolHistory();
 
   // Get selected tool from navigation context
   const selectedTool = getSelectedTool(navigationState.selectedTool);
@@ -530,6 +586,7 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
 
       // Handle read tool selection - should behave exactly like QuickAccessBar read button
       if (toolId === "read") {
+        recordRecentTool("read");
         setReaderMode(true);
         actions.setSelectedTool("read");
         actions.setWorkbench(
@@ -541,6 +598,7 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
 
       // Handle multiTool selection - enable page editor workbench
       if (toolId === "multiTool") {
+        recordRecentTool("multiTool");
         setReaderMode(false);
         // The page editor is the tool, so the panel beside it stays on the picker:
         // left on toolContent it would render this tool's header over no body.
@@ -555,6 +613,9 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
 
       // Set the selected tool and determine the appropriate workbench
       const validToolId = isValidToolId(toolId) ? toolId : null;
+      if (validToolId) {
+        recordRecentTool(validToolId);
+      }
       actions.setSelectedTool(validToolId);
 
       // Switch workbench only when required: leaving a custom view, or the tool declares one.
@@ -579,6 +640,7 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
       setLeftPanelView,
       setReaderMode,
       setSearchQuery,
+      recordRecentTool,
       toolAvailability,
     ],
   );
@@ -586,6 +648,9 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
   const handleToolSelectForced = useCallback(
     (toolId: ToolId) => {
       const validToolId = isValidToolId(toolId) ? toolId : null;
+      if (validToolId) {
+        recordRecentTool(validToolId);
+      }
       actions.setSelectedTool(validToolId);
       const tool = getSelectedTool(toolId);
       const wasInCustomWorkbench = !isBaseWorkbench(navigationState.workbench);
@@ -605,6 +670,7 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
       setLeftPanelView,
       setReaderMode,
       setSearchQuery,
+      recordRecentTool,
     ],
   );
 
@@ -708,7 +774,12 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
     () => ({
       selectTool: stableSelectTool,
       clearToolSelection: stableClearToolSelection,
+      recordRecentTool,
       toggleFavorite,
+      reorderFavoriteTools,
+      reorderSubcategory,
+      reorderToolInSubcategory,
+      resetToolOrdering,
       handleToolSelect: stableHandleToolSelect,
       handleToolSelectForced: stableHandleToolSelectForced,
       handleBackToTools: stableHandleBackToTools,
@@ -725,7 +796,12 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
     [
       stableSelectTool,
       stableClearToolSelection,
+      recordRecentTool,
       toggleFavorite,
+      reorderFavoriteTools,
+      reorderSubcategory,
+      reorderToolInSubcategory,
+      resetToolOrdering,
       stableHandleToolSelect,
       stableHandleToolSelectForced,
       stableHandleBackToTools,
@@ -744,14 +820,22 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
     () => ({
       toolAvailability,
       toolRegistry,
+      recentTools,
       favoriteTools,
+      subcategoryOrder,
+      toolOrderBySubcategory,
+      hasCustomOrdering,
       getSelectedTool,
       isFavorite,
     }),
     [
       toolAvailability,
       toolRegistry,
+      recentTools,
       favoriteTools,
+      subcategoryOrder,
+      toolOrderBySubcategory,
+      hasCustomOrdering,
       getSelectedTool,
       isFavorite,
     ],
@@ -792,9 +876,18 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
       // Computed
       filteredTools,
 
-      // Tool History
+      // Tool History & Custom Ordering
+      recentTools,
       favoriteTools,
+      subcategoryOrder,
+      toolOrderBySubcategory,
+      hasCustomOrdering,
+      recordRecentTool,
       toggleFavorite,
+      reorderFavoriteTools,
+      reorderSubcategory,
+      reorderToolInSubcategory,
+      resetToolOrdering,
       isFavorite,
 
       // Custom workbench views
@@ -820,11 +913,21 @@ export function ToolWorkflowProvider({ children }: ToolWorkflowProviderProps) {
       registerToolReset,
       resetTool,
       handleToolSelect,
+      handleToolSelectForced,
       handleBackToTools,
       handleReaderToggle,
       filteredTools,
+      recentTools,
       favoriteTools,
+      subcategoryOrder,
+      toolOrderBySubcategory,
+      hasCustomOrdering,
+      recordRecentTool,
       toggleFavorite,
+      reorderFavoriteTools,
+      reorderSubcategory,
+      reorderToolInSubcategory,
+      resetToolOrdering,
       isFavorite,
       customWorkbenchViews,
       registerCustomWorkbenchView,
@@ -865,6 +968,11 @@ export function useToolWorkflowData(): ToolWorkflowDataValue {
     );
   }
   return ctx;
+}
+
+/** Optional variant for shared hooks rendered in isolated unit tests. */
+export function useOptionalToolWorkflowData(): ToolWorkflowDataValue | undefined {
+  return useContext(ToolWorkflowDataContext);
 }
 
 // Custom hook to use the context

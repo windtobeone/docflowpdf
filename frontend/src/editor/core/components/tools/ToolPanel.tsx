@@ -57,6 +57,7 @@ export default function ToolPanel({
   } = useToolWorkflow();
   const selectTool = onToolSelect ?? handleToolSelect;
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
+  const [reorderMode, setReorderMode] = useState(false);
 
   // Only offer the filter over the list itself; once a tool is open the panel
   // belongs to that tool. Deriving the results branch from the same flag keeps
@@ -65,19 +66,40 @@ export default function ToolPanel({
   const panelSearch = showSearch && onPicker;
   const searching = searchQuery.trim().length > 0;
 
+  const reorderToggleButton = (
+    <ActionIcon
+      variant={reorderMode ? "secondary" : "quiet"}
+      accent={reorderMode ? "default" : "neutral"}
+      size="sm"
+      onClick={() => setReorderMode((prev) => !prev)}
+      title={t("toolPanel.reorderTools", "Reorder tools")}
+      aria-label={t("toolPanel.reorderTools", "Reorder tools")}
+      aria-pressed={reorderMode}
+      data-testid="tool-panel-reorder"
+    >
+      <Icon name="arrow-up-down" size="1rem" />
+    </ActionIcon>
+  );
+
   return (
     <>
       {/* Viewer mode tools — annotate, redact, form fill */}
       <ToolPanelViewerBar />
 
       {panelSearch && (
-        <div className="tool-panel__search">
-          <ToolSearch
-            value={searchQuery}
-            onChange={setSearchQuery}
-            toolRegistry={toolRegistry}
-            mode="filter"
-          />
+        <div
+          className="tool-panel__search"
+          style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}
+        >
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <ToolSearch
+              value={searchQuery}
+              onChange={setSearchQuery}
+              toolRegistry={toolRegistry}
+              mode="filter"
+            />
+          </div>
+          {reorderToggleButton}
         </div>
       )}
 
@@ -98,23 +120,28 @@ export default function ToolPanel({
             isSearching={searching}
             compact={compactProp ?? !allToolsView}
             onShowAllTools={onShowAllTools}
+            reorderMode={reorderMode}
+            onExitReorder={() => setReorderMode(false)}
             header={
               !showSearch && (
                 <div className="tool-panel__list-header">
                   <span className="tool-panel__list-title">
                     {t("toolPanel.toolsHeader", "PDF Tools")}
                   </span>
-                  <ActionIcon
-                    variant="quiet"
-                    accent="neutral"
-                    size="sm"
-                    onClick={() => openSuperSearch(["tools"])}
-                    title={t("toolPanel.searchTools", "Search tools")}
-                    aria-label={t("toolPanel.searchTools", "Search tools")}
-                    data-testid="tool-panel-search"
-                  >
-                    <Icon name="search" size="1rem" />
-                  </ActionIcon>
+                  <div className="tool-panel__list-actions">
+                    {reorderToggleButton}
+                    <ActionIcon
+                      variant="quiet"
+                      accent="neutral"
+                      size="sm"
+                      onClick={() => openSuperSearch(["tools"])}
+                      title={t("toolPanel.searchTools", "Search tools")}
+                      aria-label={t("toolPanel.searchTools", "Search tools")}
+                      data-testid="tool-panel-search"
+                    >
+                      <Icon name="search" size="1rem" />
+                    </ActionIcon>
+                  </div>
                 </div>
               )
             }

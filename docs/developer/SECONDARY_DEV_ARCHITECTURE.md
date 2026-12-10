@@ -74,6 +74,23 @@ Docker 容器: stirling-pdf-dev-fat (0.0.0.0:18082 -> 8080)
   - `system.defaultLocale` 默认为 `"zh-CN"`，`GET /api/v1/config/app-config` 返回 `"defaultLocale": "zh-CN"`；
   - `LocaleConfiguration` 未配置或配置无效时回退至 `Locale.SIMPLIFIED_CHINESE`（`zh-CN`）。
 
+### 3.4 工具面板交互增强规范（最近使用 + 拖拽/按钮调序）
+为解决默认工具按固定分组排列导致高频工具靠后的问题，前端工具列表实现以下交互增强与本地持久化契约：
+- **持久化存储键（`localStorage`）**：
+  - `stirlingpdf.recentTools` (`ToolId[]`)：自动记录用户最近点击选用的工具，去重置顶并最多保存 `8` 条；展示时自动排除已在收藏中的工具。
+  - `stirlingpdf.favoriteTools` (`ToolId[]`)：沿用现有收藏键，支持调整收藏顺序。
+  - `stirlingpdf.subcategoryOrder` (`SubcategoryId[]`)：用户自定义的分组上下顺序。
+  - `stirlingpdf.toolOrderBySubcategory` (`Partial<Record<SubcategoryId, ToolId[]>>`)：用户自定义的各分组内工具顺序。
+- **核心模块与状态契约**：
+  - `frontend/src/editor/core/utils/toolOrdering.ts`：提供纯函数 `reorderList`、`mergeSubcategoryOrder`、`sortToolsInSubcategory`、`buildRecentToolItems`。
+  - `frontend/src/editor/core/hooks/tools/useUserToolActivity.ts`：`useToolHistory()` 维护并持久化 `recentTools`、`favoriteTools`、`subcategoryOrder`、`toolOrderBySubcategory` 与 `hasCustomOrdering`，提供 `recordRecentTool`、`reorderFavoriteTools`、`reorderSubcategory`、`reorderToolInSubcategory`、`resetToolOrdering`。
+  - `ToolWorkflowContext`：在 `handleToolSelect` / `handleToolSelectForced` 选中有效工具时调用 `recordRecentTool`，并向 `useToolWorkflowData` / `useToolWorkflowActions` 暴露排序状态与操作方法。
+  - `useToolSections`：根据自定义 `subcategoryOrder` 与 `toolOrderBySubcategory` 对 `all` 分组及其工具排序（在无 Provider 的独立测试中安全回退默认顺序）。
+- **UI 交互与国际化（`ToolPanel.tsx`、`ToolPicker.tsx`、`FullscreenToolList.tsx`）**：
+  - 正常模式下，工具栏按 **收藏 → 最近使用 → 推荐 → 自定义顺序的全部分组** 展示。
+  - 列表头部提供“调整顺序”开关按钮（`arrow-up-down`）；进入排序模式后展示提示条、“恢复默认”与“完成”按钮，所有分组全部展开挂载，支持对**分组本身**及**收藏/分组内工具**进行 HTML5 拖拽重排或点击 `↑` / `↓` 按钮微调（排序模式下点击工具不触发跳转）。
+  - `en-US/translation.toml` 与 `zh-CN/translation.toml` 同步补充 `toolPanel.recent`、`toolPanel.reorder*` 词条。
+
 ---
 
 ## 4. 完整版后端构建与 Compose 规范

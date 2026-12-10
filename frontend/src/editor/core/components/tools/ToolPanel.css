@@ -175,6 +175,12 @@
   color: var(--c-text);
 }
 
+.tool-panel__list-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
 .tool-panel__compact-header-actions {
   display: flex;
   align-items: center;

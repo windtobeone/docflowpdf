@@ -1,18 +1,28 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Box, Stack } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
+import { Icon } from "@editor/ui/Icon";
 import { ToolRegistryEntry } from "@editor/data/toolsTaxonomy";
 import "@editor/components/tools/toolPicker/ToolPicker.css";
 import { useToolSections } from "@editor/hooks/useToolSections";
 import type { SubcategoryGroup } from "@editor/hooks/useToolSections";
 import { useFavoriteToolItems } from "@editor/hooks/tools/useFavoriteToolItems";
+import { buildRecentToolItems } from "@editor/utils/toolOrdering";
 import NoToolsFound from "@editor/components/tools/shared/NoToolsFound";
 import { renderToolButtons } from "@editor/components/tools/shared/renderToolButtons";
 import SubcategoryHeader from "@editor/components/tools/shared/SubcategoryHeader";
 import ToolButton from "@editor/components/tools/toolPicker/ToolButton";
 import { LazyToolSection } from "@editor/components/tools/toolPicker/LazyToolSection";
-import { useToolWorkflowData } from "@editor/contexts/ToolWorkflowContext";
+import {
+  ReorderArrows,
+  ReorderableListRow,
+  createSubcategoryDragHandlers,
+} from "@editor/components/tools/toolPicker/ReorderableListRow";
+import {
+  useToolWorkflowActions,
+  useToolWorkflowData,
+} from "@editor/contexts/ToolWorkflowContext";
 import { useIsScrolled } from "@editor/hooks/useIsScrolled";
 import { ToolId } from "@editor/types/toolId";
 import { getSubcategoryLabel } from "@editor/data/toolsTaxonomy";
@@ -32,6 +42,10 @@ interface ToolPickerProps {
   onShowAllTools?: () => void;
   /** Pinned above the list; gains a rule once rows scroll beneath it. */
   header?: React.ReactNode;
+  /** Enables interactive drag-and-drop and arrow reordering of groups and tools. */
+  reorderMode?: boolean;
+  /** Callback to close reorder mode. */
+  onExitReorder?: () => void;
 }
 
 const EMPTY_FILTERED_TOOLS: ToolPickerProps["filteredTools"] = [];
@@ -62,6 +76,8 @@ const ToolPicker = ({
   compact = false,
   onShowAllTools,
   header,
+  reorderMode = false,
+  onExitReorder,
 }: ToolPickerProps) => {
   const { t } = useTranslation();
 
@@ -69,11 +85,25 @@ const ToolPicker = ({
   // The lazy sections observe against the scroller itself, so they need a
   // stable ref alongside the callback ref that drives the header divider.
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const [dragOverSubcategoryIndex, setDragOverSubcategoryIndex] = useState<
+    number | null
+  >(null);
 
   const { sections: visibleSections } = useToolSections(filteredTools);
-  const { favoriteTools, toolRegistry } = useToolWorkflowData();
+  const { recentTools, favoriteTools, toolRegistry, hasCustomOrdering } =
+    useToolWorkflowData();
+  const {
+    reorderFavoriteTools,
+    reorderSubcategory,
+    reorderToolInSubcategory,
+    resetToolOrdering,
+  } = useToolWorkflowActions();
 
   const favoriteToolItems = useFavoriteToolItems(favoriteTools, toolRegistry);
+  const recentToolItems = useMemo(
+    () => buildRecentToolItems(recentTools, toolRegistry, favoriteTools),
+    [recentTools, toolRegistry, favoriteTools],
+  );
 
   const quickSection = useMemo(
     () => visibleSections.find((s) => s.key === "quick"),
@@ -92,6 +122,12 @@ const ToolPicker = ({
     () => visibleSections.find((s) => s.key === "all"),
     [visibleSections],
   );
+  const orderedSubcategoryIds = useMemo(
+    () => allSection?.subcategories.map((sc) => sc.subcategoryId) ?? [],
+    [allSection],
+  );
+  const moveUpLabel = t("toolPanel.reorderMoveUp", "Move up");
+  const moveDownLabel = t("toolPanel.reorderMoveDown", "Move down");
 
   // Build flat list by subcategory for search mode
   const effectiveFilteredForSearch: ToolPickerProps["filteredTools"] =
@@ -106,6 +142,39 @@ const ToolPicker = ({
           data-scrolled={scrolled || undefined}
         >
           {header}
+        </div>
+      )}
+      {reorderMode && !isSearching && (
+        <div className="tool-reorder-banner" data-testid="tool-reorder-banner">
+          <span>
+            {t("toolPanel.reorderHint", "Drag or use arrows to reorder")}
+          </span>
+          <div className="tool-reorder-banner__actions">
+            {hasCustomOrdering && (
+              <Button
+                variant="tertiary"
+                accent="neutral"
+                size="sm"
+                onClick={resetToolOrdering}
+                leftSection={<Icon name="rotate-ccw" size="0.75rem" />}
+                data-testid="tool-reorder-reset"
+              >
+                {t("toolPanel.reorderReset", "Reset")}
+              </Button>
+            )}
+            {onExitReorder && (
+              <Button
+                variant="secondary"
+                accent="default"
+                size="sm"
+                onClick={onExitReorder}
+                leftSection={<Icon name="check" size="0.75rem" />}
+                data-testid="tool-reorder-done"
+              >
+                {t("toolPanel.reorderDone", "Done")}
+              </Button>
+            )}
+          </div>
         </div>
       )}
       <Box
@@ -135,13 +204,15 @@ const ToolPicker = ({
               )
             )}
           </Stack>
-        ) : compact ? (
-          /* Resting state: flat list of pinned + recommended only. */
+        ) : compact && !reorderMode ? (
+          /* Resting state: flat list of pinned + recent + recommended only. */
           <Box className="tool-picker__compact">
             <SubcategoryHeader
               label={t("toolPanel.toolsHeader", "PDF Tools")}
             />
-            {favoriteToolItems.length === 0 && recommendedItems.length === 0 ? (
+            {favoriteToolItems.length === 0 &&
+            recentToolItems.length === 0 &&
+            recommendedItems.length === 0 ? (
               <NoToolsFound />
             ) : (
               <div className="tool-picker__compact-list">
@@ -156,9 +227,22 @@ const ToolPicker = ({
                     showDescription
                   />
                 ))}
+                {recentToolItems.map(({ id, tool }) => (
+                  <ToolButton
+                    key={`recent-${id}`}
+                    id={id}
+                    tool={tool}
+                    isSelected={selectedToolKey === id}
+                    onSelect={onSelect}
+                    hasStars
+                    showDescription
+                  />
+                ))}
                 {recommendedItems
                   .filter(
-                    ({ id }) => !favoriteToolItems.some((fav) => fav.id === id),
+                    ({ id }) =>
+                      !favoriteToolItems.some((fav) => fav.id === id) &&
+                      !recentToolItems.some((rec) => rec.id === id),
                   )
                   .map(({ id, tool }) => (
                     <ToolButton
@@ -188,7 +272,7 @@ const ToolPicker = ({
           </Box>
         ) : (
           <>
-            {/* All-tools view: favourites + recommended + all subcategories. */}
+            {/* All-tools view: favourites + recent + recommended + all subcategories. */}
             <Stack px="sm" pb="sm" pt={4} gap="xs">
               {favoriteToolItems.length > 0 && (
                 <Box w="100%">
@@ -196,9 +280,38 @@ const ToolPicker = ({
                     label={t("toolPanel.fullscreen.favorites", "Favourites")}
                   />
                   <div>
-                    {favoriteToolItems.map(({ id, tool }) => (
-                      <ToolButton
+                    {favoriteToolItems.map(({ id, tool }, favIndex) => (
+                      <ReorderableListRow
                         key={`fav-${id}`}
+                        enabled={reorderMode}
+                        dragType="favorite"
+                        index={favIndex}
+                        total={favoriteToolItems.length}
+                        onReorder={reorderFavoriteTools}
+                        moveUpLabel={moveUpLabel}
+                        moveDownLabel={moveDownLabel}
+                      >
+                        <ToolButton
+                          id={id}
+                          tool={tool}
+                          isSelected={selectedToolKey === id}
+                          onSelect={onSelect}
+                          hasStars={!reorderMode}
+                        />
+                      </ReorderableListRow>
+                    ))}
+                  </div>
+                </Box>
+              )}
+              {!reorderMode && recentToolItems.length > 0 && (
+                <Box w="100%" data-testid="tool-picker-recent">
+                  <SubcategoryHeader
+                    label={t("toolPanel.fullscreen.recent", "Recent")}
+                  />
+                  <div>
+                    {recentToolItems.map(({ id, tool }) => (
+                      <ToolButton
+                        key={`recent-${id}`}
                         id={id}
                         tool={tool}
                         isSelected={selectedToolKey === id}
@@ -209,7 +322,7 @@ const ToolPicker = ({
                   </div>
                 </Box>
               )}
-              {recommendedItems.length > 0 && (
+              {!reorderMode && recommendedItems.length > 0 && (
                 <Box w="100%">
                   <SubcategoryHeader
                     label={t("toolPanel.fullscreen.recommended", "Recommended")}
@@ -229,34 +342,118 @@ const ToolPicker = ({
                 </Box>
               )}
               {allSection &&
-                allSection.subcategories.map((sc: SubcategoryGroup) => (
-                  <LazyToolSection
-                    key={sc.subcategoryId}
-                    estimatedHeight={32 + sc.tools.length * 44}
-                    scrollRoot={scrollerRef}
-                    label={toTitleCase(
+                allSection.subcategories.map(
+                  (sc: SubcategoryGroup, scIndex: number) => {
+                    const label = toTitleCase(
                       getSubcategoryLabel(t, sc.subcategoryId),
-                    )}
-                  >
-                    <Box w="100%">
-                      <SubcategoryHeader
-                        label={toTitleCase(
-                          getSubcategoryLabel(t, sc.subcategoryId),
-                        )}
-                      />
-                      {renderToolButtons(
-                        t,
-                        sc,
-                        selectedToolKey,
-                        onSelect,
-                        false,
-                        false,
-                        undefined,
-                        true,
-                      )}
-                    </Box>
-                  </LazyToolSection>
-                ))}
+                    );
+                    if (reorderMode) {
+                      const currentToolIds = sc.tools.map((item) => item.id);
+                      const dragHandlers = createSubcategoryDragHandlers(
+                        "subcategory",
+                        scIndex,
+                        (fromIdx, toIdx) =>
+                          reorderSubcategory(
+                            orderedSubcategoryIds,
+                            fromIdx,
+                            toIdx,
+                          ),
+                        setDragOverSubcategoryIndex,
+                      );
+                      return (
+                        <Box
+                          key={sc.subcategoryId}
+                          w="100%"
+                          className={[
+                            "tool-reorder-section",
+                            dragOverSubcategoryIndex === scIndex
+                              ? "tool-reorder-section--over"
+                              : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
+                          {...dragHandlers}
+                        >
+                          <SubcategoryHeader
+                            label={label}
+                            leftSlot={
+                              <span className="tool-reorder-grip" aria-hidden>
+                                <Icon name="grip-vertical" size="0.8rem" />
+                              </span>
+                            }
+                            rightSlot={
+                              <ReorderArrows
+                                index={scIndex}
+                                total={orderedSubcategoryIds.length}
+                                onMove={(fromIdx, toIdx) =>
+                                  reorderSubcategory(
+                                    orderedSubcategoryIds,
+                                    fromIdx,
+                                    toIdx,
+                                  )
+                                }
+                                moveUpLabel={moveUpLabel}
+                                moveDownLabel={moveDownLabel}
+                              />
+                            }
+                          />
+                          <div>
+                            {sc.tools.map(({ id, tool }, toolIdx) => (
+                              <ReorderableListRow
+                                key={id}
+                                enabled={true}
+                                dragType={`tool:${sc.subcategoryId}`}
+                                index={toolIdx}
+                                total={sc.tools.length}
+                                onReorder={(fromIdx, toIdx) =>
+                                  reorderToolInSubcategory(
+                                    sc.subcategoryId,
+                                    currentToolIds,
+                                    fromIdx,
+                                    toIdx,
+                                  )
+                                }
+                                moveUpLabel={moveUpLabel}
+                                moveDownLabel={moveDownLabel}
+                              >
+                                <ToolButton
+                                  id={id}
+                                  tool={tool}
+                                  isSelected={selectedToolKey === id}
+                                  onSelect={onSelect}
+                                  hasStars={false}
+                                />
+                              </ReorderableListRow>
+                            ))}
+                          </div>
+                        </Box>
+                      );
+                    }
+
+                    return (
+                      <LazyToolSection
+                        key={sc.subcategoryId}
+                        estimatedHeight={32 + sc.tools.length * 44}
+                        scrollRoot={scrollerRef}
+                        label={label}
+                      >
+                        <Box w="100%">
+                          <SubcategoryHeader label={label} />
+                          {renderToolButtons(
+                            t,
+                            sc,
+                            selectedToolKey,
+                            onSelect,
+                            false,
+                            false,
+                            undefined,
+                            true,
+                          )}
+                        </Box>
+                      </LazyToolSection>
+                    );
+                  },
+                )}
             </Stack>
 
             {!quickSection && !allSection && <NoToolsFound />}

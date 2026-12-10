@@ -119,6 +119,80 @@
   gap: 0.25rem;
 }
 
+/* Reorder mode controls */
+.tool-reorder-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.375rem 0.625rem;
+  margin: 0.25rem 0.5rem 0.35rem;
+  border-radius: 0.5rem;
+  background: var(--c-bg-raised);
+  border: 1px solid var(--c-border-subtle);
+  font-size: 0.72rem;
+  color: var(--c-text-muted);
+}
+
+.tool-reorder-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.tool-reorder-row {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  border-radius: 0.375rem;
+  border: 1px solid transparent;
+  padding-inline: 0.15rem;
+  cursor: grab;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.tool-reorder-row:hover {
+  background: var(--c-bg-raised);
+}
+
+.tool-reorder-row--over {
+  border-color: var(--mantine-color-blue-5);
+  background: color-mix(in srgb, var(--mantine-color-blue-5) 10%, transparent);
+}
+
+.tool-reorder-grip {
+  display: inline-flex;
+  align-items: center;
+  color: var(--c-text-subtle);
+  flex-shrink: 0;
+  cursor: grab;
+}
+
+.tool-reorder-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.tool-reorder-arrows {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  flex-shrink: 0;
+}
+
+.tool-reorder-section {
+  border-radius: 0.5rem;
+  border: 1px dashed var(--c-border-subtle);
+  padding: 0.25rem 0.25rem 0.35rem;
+  background: color-mix(in srgb, var(--c-bg-raised) 50%, transparent);
+}
+
+.tool-reorder-section--over {
+  border-color: var(--mantine-color-blue-5);
+  background: color-mix(in srgb, var(--mantine-color-blue-5) 8%, transparent);
+}
+
 .tool-picker__view-all {
   margin-top: 0.75rem;
 }
