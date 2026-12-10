@@ -31,7 +31,7 @@ services:
       FAT_DOCKER: "true"
       DISABLE_ADDITIONAL_FEATURES: "false"
       SECURITY_ENABLELOGIN: "false"
-      SYSTEM_DEFAULTLOCALE: en-US
+      SYSTEM_DEFAULTLOCALE: zh-CN
       UI_APPNAME: Stirling-PDF Dev
       UI_HOMEDESCRIPTION: Mode A Hot-Reload Dev Backend (Full Fat)
       UI_APPNAMENAVBAR: Stirling-PDF Dev Fat

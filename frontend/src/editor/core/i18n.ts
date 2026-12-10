@@ -24,12 +24,21 @@ export {
   toUnderscoreLanguages,
 };
 
+const languageDetector = new LanguageDetector();
+languageDetector.addDetector({
+  name: "defaultZhCN",
+  lookup() {
+    return "zh-CN";
+  },
+});
+
 i18n
   .use(TomlBackend)
-  .use(LanguageDetector)
+  .use(languageDetector)
   .use(initReactI18next)
   .init({
-    fallbackLng: "en-US",
+    lng: undefined,
+    fallbackLng: ["zh-CN", "en-US"],
     supportedLngs: Object.keys(supportedLanguages),
     load: "currentOnly",
     nonExplicitSupportedLngs: false,
@@ -54,12 +63,14 @@ i18n
     },
 
     detection: {
-      order: ["localStorage", "navigator", "htmlTag"],
+      order: ["localStorage", "defaultZhCN"],
       caches: [], // Don't cache auto-detected language - only cache when user manually selects
       convertDetectedLanguage: (lng: string) => {
-        // Map bare en to en-US
+        // Map bare en to en-US and bare zh to zh-CN
         const normalized = normalizeLanguageCode(lng);
-        return normalized === "en" ? "en-US" : normalized;
+        if (normalized === "en") return "en-US";
+        if (normalized === "zh") return "zh-CN";
+        return normalized;
       },
     },
 
@@ -80,16 +91,16 @@ i18n.on("languageChanged", (lng) => {
   document.documentElement.lang = lng;
 });
 
-// Track browser-detected language on first initialization
+// Track default language on first initialization
 i18n.on("initialized", () => {
-  // If no source is set yet, mark current language as browser-detected
+  // If no source is set yet, mark current language as default fallback
   if (!localStorage.getItem(I18N_STORAGE_KEYS.LANGUAGE_SOURCE)) {
     const detectedLang = i18n.language;
     if (detectedLang) {
       localStorage.setItem(I18N_STORAGE_KEYS.LANGUAGE, detectedLang);
       localStorage.setItem(
         I18N_STORAGE_KEYS.LANGUAGE_SOURCE,
-        String(LanguageSource.Browser),
+        String(LanguageSource.Fallback),
       );
     }
   }
@@ -180,13 +191,15 @@ export function updateSupportedLanguages(
     return;
   }
 
-  // Determine fallback: prefer validDefault if in the list, then en-US, then first valid language
+  // Determine fallback: prefer validDefault if in the list, then zh-CN, then en-US, then first valid language
   const fallback =
     validDefault && validLanguages.includes(validDefault)
       ? validDefault
-      : validLanguages.includes("en-US")
-        ? "en-US"
-        : validLanguages[0];
+      : validLanguages.includes("zh-CN")
+        ? "zh-CN"
+        : validLanguages.includes("en-US")
+          ? "en-US"
+          : validLanguages[0];
 
   i18n.options.supportedLngs = validLanguages;
   i18n.options.fallbackLng = fallback;

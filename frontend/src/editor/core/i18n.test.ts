@@ -14,8 +14,14 @@ vi.mock("@editor/i18n/tomlBackend", () => ({
   },
 }));
 
-import i18n, { updateSupportedLanguages } from "@editor/i18n";
+import i18n, { setUserLanguage, updateSupportedLanguages } from "@editor/i18n";
 import { I18N_STORAGE_KEYS, LanguageSource } from "@editor/i18n/languages";
+
+describe("i18n default language", () => {
+  it("defaults to zh-CN on initial load when no language is stored", () => {
+    expect(i18n.language).toBe("zh-CN");
+  });
+});
 
 describe("updateSupportedLanguages", () => {
   beforeEach(() => {
@@ -46,5 +52,14 @@ describe("updateSupportedLanguages", () => {
     expect(spy).toHaveBeenCalledWith("de-DE");
     spy.mockRestore();
     await i18n.changeLanguage("en-US");
+  });
+
+  it("preserves user-selected language over server default", async () => {
+    setUserLanguage("en-US");
+    updateSupportedLanguages(null, "zh-CN");
+    expect(localStorage.getItem(I18N_STORAGE_KEYS.LANGUAGE)).toBe("en-US");
+    expect(localStorage.getItem(I18N_STORAGE_KEYS.LANGUAGE_SOURCE)).toBe(
+      String(LanguageSource.User),
+    );
   });
 });

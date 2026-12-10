@@ -63,6 +63,17 @@ Docker 容器: stirling-pdf-dev-fat (0.0.0.0:18082 -> 8080)
 | `GET` | `/v1/api-docs` | `http://localhost:5173/v1/api-docs` | HTTP `200`，返回 OpenAPI 3 JSON 契约 |
 | `POST` | `/api/v1/general/merge-pdfs` | `http://localhost:5173/api/v1/general/merge-pdfs` | `multipart/form-data`（`fileInput` 多文件），返回 HTTP `200` 及合法合并后 PDF 二进制流 |
 
+### 3.3 首次访问默认语言规范（`zh-CN`）
+用户首次打开页面（`localStorage` 中无 `i18nextLng` / `i18nextLng-source`）时，无论浏览器 `navigator.language` 为何种语言，前后端均默认使用简体中文（`zh-CN`），并保留用户手动切换后的持久化能力：
+- **前端初始化（`frontend/index.html`、`frontend/src/editor/core/i18n.ts`）**：
+  - `<html lang="zh-CN">` 并预加载 `locales/zh-CN/translation.toml`；
+  - `i18next` 通过自定义 `defaultZhCN` 检测器将检测顺序设为 `["localStorage", "defaultZhCN"]`（首访不采纳浏览器 `navigator`，避免英文浏览器首屏闪烁英文）；
+  - `fallbackLng` 设为 `["zh-CN", "en-US"]`（优先中文，缺词条时回退英文），`updateSupportedLanguages` 在受限语言列表未显式指定 `defaultLocale` 时同样优先 `zh-CN`；
+  - 首访初始化记录 `LanguageSource.Fallback`，仍允许服务端配置（`LanguageSource.ServerDefault`）与用户手动选择（`LanguageSource.User`）按优先级覆盖。
+- **后端默认配置（`ApplicationProperties.java`、`LocaleConfiguration.java`、`settings.yml.template`、`docker-compose.dev-fat.yml`）**：
+  - `system.defaultLocale` 默认为 `"zh-CN"`，`GET /api/v1/config/app-config` 返回 `"defaultLocale": "zh-CN"`；
+  - `LocaleConfiguration` 未配置或配置无效时回退至 `Locale.SIMPLIFIED_CHINESE`（`zh-CN`）。
+
 ---
 
 ## 4. 完整版后端构建与 Compose 规范
@@ -88,7 +99,7 @@ Docker 容器: stirling-pdf-dev-fat (0.0.0.0:18082 -> 8080)
   - `FAT_DOCKER: "true"`
   - `DISABLE_ADDITIONAL_FEATURES: "false"`
   - `SECURITY_ENABLELOGIN: "false"`（本地二次开发默认免登录直调）
-  - `SYSTEM_DEFAULTLOCALE: "en-US"`
+  - `SYSTEM_DEFAULTLOCALE: "zh-CN"`（首次打开默认简体中文）
   - `SYSTEM_MAXFILESIZE: "200"`
   - `METRICS_ENABLED: "true"`
 - 持久化目录（均位于根目录 `/stirling/` 下，已被 `.gitignore` 忽略，不污染 Git）：
@@ -124,3 +135,4 @@ Docker 容器: stirling-pdf-dev-fat (0.0.0.0:18082 -> 8080)
 
 - 仅允许本地语义化 `git commit` 记录架构文档、Dockerfile、Compose 与开发脚本变更；
 - 严禁执行 `git push` 或任何远程推送操作。
+

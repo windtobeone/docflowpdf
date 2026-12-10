@@ -1440,7 +1440,7 @@ public class ApplicationProperties {
 
     @Data
     public static class System {
-        private String defaultLocale;
+        private String defaultLocale = "zh-CN";
         private boolean googlevisibility;
         private boolean showUpdate = true;
         private boolean showUpdateOnlyAdmin = true;
