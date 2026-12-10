@@ -14,6 +14,10 @@ import {
   reorderList,
   sortToolsInSubcategory,
 } from "@editor/utils/toolOrdering";
+import {
+  DRAG_SCROLL_THRESHOLD_PX,
+  computeEdgeScrollDelta,
+} from "@editor/hooks/useDragAutoScroll";
 import { useToolHistory } from "@editor/hooks/tools/useUserToolActivity";
 
 const stubComponent = () => null;
@@ -153,6 +157,36 @@ describe("useToolHistory ordering & recent activity", () => {
     expect(result.current.hasCustomOrdering).toBe(false);
     expect(result.current.subcategoryOrder).toEqual([]);
     expect(result.current.toolOrderBySubcategory).toEqual({});
+  });
+
+  it("supports pin-to-top via moving item to index 0", () => {
+    const { result } = renderHook(() => useToolHistory());
+    act(() => {
+      result.current.reorderSubcategory(
+        [
+          SubcategoryId.AI,
+          SubcategoryId.SIGNING,
+          SubcategoryId.DOCUMENT_SECURITY,
+          SubcategoryId.GENERAL,
+        ],
+        3,
+        0,
+      );
+    });
+    expect(result.current.subcategoryOrder[0]).toBe(SubcategoryId.GENERAL);
+  });
+});
+
+describe("computeEdgeScrollDelta", () => {
+  it("scrolls up near top edge, down near bottom edge, and stays idle in middle", () => {
+    const top = 100;
+    const bottom = 600;
+    expect(computeEdgeScrollDelta(105, top, bottom)).toBeLessThan(0);
+    expect(computeEdgeScrollDelta(595, top, bottom)).toBeGreaterThan(0);
+    expect(
+      computeEdgeScrollDelta(100 + DRAG_SCROLL_THRESHOLD_PX + 20, top, bottom),
+    ).toBe(0);
+    expect(computeEdgeScrollDelta(50, top, bottom)).toBe(0);
   });
 });
 

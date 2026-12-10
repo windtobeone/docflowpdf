@@ -193,6 +193,30 @@
   background: color-mix(in srgb, var(--mantine-color-blue-5) 8%, transparent);
 }
 
+.tool-reorder-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.1rem;
+  border: none;
+  background: transparent;
+  color: var(--c-text-muted);
+  cursor: pointer;
+  border-radius: 0.25rem;
+}
+
+.tool-reorder-expand-btn:hover {
+  color: var(--c-text);
+  background: var(--c-bg-raised);
+}
+
+.tool-reorder-count {
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: var(--c-text-subtle);
+  margin-left: 0.15rem;
+}
+
 .tool-picker__view-all {
   margin-top: 0.75rem;
 }

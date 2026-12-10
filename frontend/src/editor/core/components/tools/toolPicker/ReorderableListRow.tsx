@@ -11,6 +11,7 @@ interface ReorderArrowsProps {
   onMove: (fromIndex: number, toIndex: number) => void;
   moveUpLabel: string;
   moveDownLabel: string;
+  pinToTopLabel: string;
 }
 
 export const ReorderArrows: React.FC<ReorderArrowsProps> = ({
@@ -19,6 +20,7 @@ export const ReorderArrows: React.FC<ReorderArrowsProps> = ({
   onMove,
   moveUpLabel,
   moveDownLabel,
+  pinToTopLabel,
 }) => (
   <span
     className="tool-reorder-arrows"
@@ -27,6 +29,21 @@ export const ReorderArrows: React.FC<ReorderArrowsProps> = ({
       e.stopPropagation();
     }}
   >
+    <ActionIcon
+      variant="quiet"
+      accent="neutral"
+      size="sm"
+      disabled={index <= 0}
+      aria-label={pinToTopLabel}
+      title={pinToTopLabel}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (index > 0) onMove(index, 0);
+      }}
+    >
+      <Icon name="pin" size="0.8rem" />
+    </ActionIcon>
     <ActionIcon
       variant="quiet"
       accent="neutral"
@@ -68,12 +85,13 @@ interface ReorderableListRowProps {
   onReorder: (fromIndex: number, toIndex: number) => void;
   moveUpLabel: string;
   moveDownLabel: string;
+  pinToTopLabel: string;
   className?: string;
   children: React.ReactNode;
 }
 
 /**
- * Wraps a tool row or group item with HTML5 drag-and-drop and up/down arrow
+ * Wraps a tool row or group item with HTML5 drag-and-drop and up/down/pin
  * controls when reorder mode is active.
  */
 export const ReorderableListRow: React.FC<ReorderableListRowProps> = ({
@@ -84,6 +102,7 @@ export const ReorderableListRow: React.FC<ReorderableListRowProps> = ({
   onReorder,
   moveUpLabel,
   moveDownLabel,
+  pinToTopLabel,
   className,
   children,
 }) => {
@@ -111,7 +130,7 @@ export const ReorderableListRow: React.FC<ReorderableListRowProps> = ({
       onDragOver={(e) => {
         if (!activeDrag || activeDrag.dragType !== dragType) return;
         e.preventDefault();
-        e.stopPropagation();
+        // Let dragover bubble to the scroll container for edge auto-scroll.
         e.dataTransfer.dropEffect = "move";
         if (activeDrag.index !== index && !isDragOver) {
           setIsDragOver(true);
@@ -154,6 +173,7 @@ export const ReorderableListRow: React.FC<ReorderableListRowProps> = ({
         onMove={onReorder}
         moveUpLabel={moveUpLabel}
         moveDownLabel={moveDownLabel}
+        pinToTopLabel={pinToTopLabel}
       />
     </div>
   );
@@ -176,7 +196,7 @@ export function createSubcategoryDragHandlers(
     onDragOver: (e: React.DragEvent) => {
       if (!activeDrag || activeDrag.dragType !== dragType) return;
       e.preventDefault();
-      e.stopPropagation();
+      // Let dragover bubble to the scroll container for edge auto-scroll.
       e.dataTransfer.dropEffect = "move";
       if (activeDrag.index !== index) {
         setDragOverIndex(index);

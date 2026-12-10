@@ -88,8 +88,11 @@ Docker 容器: stirling-pdf-dev-fat (0.0.0.0:18082 -> 8080)
   - `useToolSections`：根据自定义 `subcategoryOrder` 与 `toolOrderBySubcategory` 对 `all` 分组及其工具排序（在无 Provider 的独立测试中安全回退默认顺序）。
 - **UI 交互与国际化（`ToolPanel.tsx`、`ToolPicker.tsx`、`FullscreenToolList.tsx`）**：
   - 正常模式下，工具栏按 **收藏 → 最近使用 → 推荐 → 自定义顺序的全部分组** 展示。
-  - 列表头部提供“调整顺序”开关按钮（`arrow-up-down`）；进入排序模式后展示提示条、“恢复默认”与“完成”按钮，所有分组全部展开挂载，支持对**分组本身**及**收藏/分组内工具**进行 HTML5 拖拽重排或点击 `↑` / `↓` 按钮微调（排序模式下点击工具不触发跳转）。
-  - `en-US/translation.toml` 与 `zh-CN/translation.toml` 同步补充 `toolPanel.recent`、`toolPanel.reorder*` 词条。
+  - 列表头部提供“调整顺序”开关按钮（`arrow-up-down`）；进入排序模式后展示提示条、“恢复默认”与“完成”按钮：
+    1. **默认折叠大分组**：进入排序模式时默认将所有分组折叠为紧凑单行（一屏可览全部分组），点击分组左侧展开箭头按需展开调整组内工具；
+    2. **一键置顶**：`ReorderArrows` 在 `↑` / `↓` 旁提供图钉置顶按钮（`pin`），点击可将分组、收藏项或组内工具直接移至索引 `0`；
+    3. **拖拽边缘自动滚动**：`frontend/src/editor/core/hooks/useDragAutoScroll.ts` 在拖拽经过容器上下 `56px` 边缘热区时通过 `requestAnimationFrame` 平滑滚动 `.tool-picker-scrollable`，并在释放/离开时自动停止。
+  - 排序模式下点击工具条目不触发跳转；`en-US/translation.toml` 与 `zh-CN/translation.toml` 同步补充 `toolPanel.recent`、`toolPanel.reorder*`（含 `reorderPinTop`、`reorderExpandGroup`、`reorderCollapseGroup`）词条。
 
 ---
 

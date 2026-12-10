@@ -1,13 +1,18 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Box, Stack } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
 import { Icon } from "@editor/ui/Icon";
-import { ToolRegistryEntry } from "@editor/data/toolsTaxonomy";
+import {
+  SubcategoryId,
+  ToolRegistryEntry,
+  getSubcategoryLabel,
+} from "@editor/data/toolsTaxonomy";
 import "@editor/components/tools/toolPicker/ToolPicker.css";
 import { useToolSections } from "@editor/hooks/useToolSections";
 import type { SubcategoryGroup } from "@editor/hooks/useToolSections";
 import { useFavoriteToolItems } from "@editor/hooks/tools/useFavoriteToolItems";
+import { useDragAutoScroll } from "@editor/hooks/useDragAutoScroll";
 import { buildRecentToolItems } from "@editor/utils/toolOrdering";
 import NoToolsFound from "@editor/components/tools/shared/NoToolsFound";
 import { renderToolButtons } from "@editor/components/tools/shared/renderToolButtons";
@@ -25,7 +30,6 @@ import {
 } from "@editor/contexts/ToolWorkflowContext";
 import { useIsScrolled } from "@editor/hooks/useIsScrolled";
 import { ToolId } from "@editor/types/toolId";
-import { getSubcategoryLabel } from "@editor/data/toolsTaxonomy";
 import { ToolPickerFooterExtensions } from "@editor/components/tools/toolPicker/ToolPickerFooterExtensions";
 
 interface ToolPickerProps {
@@ -88,6 +92,30 @@ const ToolPicker = ({
   const [dragOverSubcategoryIndex, setDragOverSubcategoryIndex] = useState<
     number | null
   >(null);
+  const [expandedSubcategories, setExpandedSubcategories] = useState<
+    Set<SubcategoryId>
+  >(() => new Set());
+
+  // Always start reorder mode with all groups collapsed for quick whole-group dragging.
+  useEffect(() => {
+    if (!reorderMode) {
+      setExpandedSubcategories(new Set());
+    }
+  }, [reorderMode]);
+
+  const toggleReorderGroupExpanded = (subcategoryId: SubcategoryId) => {
+    setExpandedSubcategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(subcategoryId)) next.delete(subcategoryId);
+      else next.add(subcategoryId);
+      return next;
+    });
+  };
+
+  const dragAutoScroll = useDragAutoScroll(
+    scrollerRef,
+    reorderMode && !isSearching,
+  );
 
   const { sections: visibleSections } = useToolSections(filteredTools);
   const { recentTools, favoriteTools, toolRegistry, hasCustomOrdering } =
@@ -128,6 +156,12 @@ const ToolPicker = ({
   );
   const moveUpLabel = t("toolPanel.reorderMoveUp", "Move up");
   const moveDownLabel = t("toolPanel.reorderMoveDown", "Move down");
+  const pinToTopLabel = t("toolPanel.reorderPinTop", "Pin to top");
+  const expandGroupLabel = t("toolPanel.reorderExpandGroup", "Expand group");
+  const collapseGroupLabel = t(
+    "toolPanel.reorderCollapseGroup",
+    "Collapse group",
+  );
 
   // Build flat list by subcategory for search mode
   const effectiveFilteredForSearch: ToolPickerProps["filteredTools"] =
@@ -184,6 +218,9 @@ const ToolPicker = ({
         }}
         style={SCROLLABLE_STYLE}
         className="tool-picker-scrollable"
+        onDragOver={dragAutoScroll.onDragOver}
+        onDragLeave={dragAutoScroll.onDragLeave}
+        onDrop={dragAutoScroll.onDrop}
       >
         {isSearching ? (
           <Stack p="sm" gap="xs">
@@ -290,6 +327,7 @@ const ToolPicker = ({
                         onReorder={reorderFavoriteTools}
                         moveUpLabel={moveUpLabel}
                         moveDownLabel={moveDownLabel}
+                        pinToTopLabel={pinToTopLabel}
                       >
                         <ToolButton
                           id={id}
@@ -360,6 +398,9 @@ const ToolPicker = ({
                           ),
                         setDragOverSubcategoryIndex,
                       );
+                      const isExpanded = expandedSubcategories.has(
+                        sc.subcategoryId,
+                      );
                       return (
                         <Box
                           key={sc.subcategoryId}
@@ -377,9 +418,45 @@ const ToolPicker = ({
                           <SubcategoryHeader
                             label={label}
                             leftSlot={
-                              <span className="tool-reorder-grip" aria-hidden>
-                                <Icon name="grip-vertical" size="0.8rem" />
-                              </span>
+                              <>
+                                <span className="tool-reorder-grip" aria-hidden>
+                                  <Icon name="grip-vertical" size="0.8rem" />
+                                </span>
+                                <button
+                                  type="button"
+                                  className="tool-reorder-expand-btn"
+                                  aria-expanded={isExpanded}
+                                  aria-label={
+                                    isExpanded
+                                      ? collapseGroupLabel
+                                      : expandGroupLabel
+                                  }
+                                  title={
+                                    isExpanded
+                                      ? collapseGroupLabel
+                                      : expandGroupLabel
+                                  }
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    toggleReorderGroupExpanded(
+                                      sc.subcategoryId,
+                                    );
+                                  }}
+                                >
+                                  <Icon
+                                    name={
+                                      isExpanded
+                                        ? "chevron-down"
+                                        : "chevron-right"
+                                    }
+                                    size="0.85rem"
+                                  />
+                                </button>
+                                <span className="tool-reorder-count">
+                                  ({sc.tools.length})
+                                </span>
+                              </>
                             }
                             rightSlot={
                               <ReorderArrows
@@ -394,38 +471,42 @@ const ToolPicker = ({
                                 }
                                 moveUpLabel={moveUpLabel}
                                 moveDownLabel={moveDownLabel}
+                                pinToTopLabel={pinToTopLabel}
                               />
                             }
                           />
-                          <div>
-                            {sc.tools.map(({ id, tool }, toolIdx) => (
-                              <ReorderableListRow
-                                key={id}
-                                enabled={true}
-                                dragType={`tool:${sc.subcategoryId}`}
-                                index={toolIdx}
-                                total={sc.tools.length}
-                                onReorder={(fromIdx, toIdx) =>
-                                  reorderToolInSubcategory(
-                                    sc.subcategoryId,
-                                    currentToolIds,
-                                    fromIdx,
-                                    toIdx,
-                                  )
-                                }
-                                moveUpLabel={moveUpLabel}
-                                moveDownLabel={moveDownLabel}
-                              >
-                                <ToolButton
-                                  id={id}
-                                  tool={tool}
-                                  isSelected={selectedToolKey === id}
-                                  onSelect={onSelect}
-                                  hasStars={false}
-                                />
-                              </ReorderableListRow>
-                            ))}
-                          </div>
+                          {isExpanded && (
+                            <div>
+                              {sc.tools.map(({ id, tool }, toolIdx) => (
+                                <ReorderableListRow
+                                  key={id}
+                                  enabled={true}
+                                  dragType={`tool:${sc.subcategoryId}`}
+                                  index={toolIdx}
+                                  total={sc.tools.length}
+                                  onReorder={(fromIdx, toIdx) =>
+                                    reorderToolInSubcategory(
+                                      sc.subcategoryId,
+                                      currentToolIds,
+                                      fromIdx,
+                                      toIdx,
+                                    )
+                                  }
+                                  moveUpLabel={moveUpLabel}
+                                  moveDownLabel={moveDownLabel}
+                                  pinToTopLabel={pinToTopLabel}
+                                >
+                                  <ToolButton
+                                    id={id}
+                                    tool={tool}
+                                    isSelected={selectedToolKey === id}
+                                    onSelect={onSelect}
+                                    hasStars={false}
+                                  />
+                                </ReorderableListRow>
+                              ))}
+                            </div>
+                          )}
                         </Box>
                       );
                     }
