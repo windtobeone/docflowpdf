@@ -189,8 +189,14 @@ Docker 容器: stirling-pdf-dev-fat (0.0.0.0:18082 -> 8080)
 
 ---
 
-## 6. 版本管控约束
+## 6. 独立仓库与版本管控约束
 
-- 仅允许本地语义化 `git commit` 记录架构文档、Dockerfile、Compose 与开发脚本变更；
-- 严禁执行 `git push` 或任何远程推送操作。
+- **独立仓库解耦与基线重塑（方式 2）**：
+  - 断开原上游仓库 `Stirling-Tools/Stirling-PDF.git` 的 `origin` 与分支追踪关联；
+  - 将原浅克隆基线 `396ae1a` 重建为无 `.git/shallow` 标记的非浅层根提交，并将全量本地二开提交（`636edd4 .. 6a2f3d7`）按原时间戳与提交信息顺序重放至该独立基线之上；
+  - 本地 `origin` 指向独立仓库地址 `https://github.com/windtobeone/docflowpdf.git`（不包含明文令牌），本地身份配置为 `windtobeone <windtobeone@gmail.com>`；
+  - 用户草稿源文件 `Untitled.svg` 通过 `.git/info/exclude` 仅保留在本地工作区，不提交亦不推送至远程仓库。
+- **版本管控红线**：
+  - 仅允许本地语义化 `git commit` 记录架构文档、Dockerfile、Compose 与前后端变更；
+  - 严禁代理自动执行 `git push` 或任何远程推送操作（由用户在本地终端按需凭凭证手动推送）。
 
